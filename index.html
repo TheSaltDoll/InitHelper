@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Initiative">
+<meta name="theme-color" content="#161b26">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Initiative Helper</title>
+<style>
+:root {
+  --night: #161b26;
+  --stone: #1f2533;
+  --raised: #2a3245;
+  --line: #2f374a;
+  --well: #11151f;
+  --moon: #e6e9f0;
+  --mist: #98a1b6;
+  --faint: #6a7389;
+  --candle: #f2b33d;
+  --candle-text: #ffe3ad;
+  --candle-ink: #2a1e06;
+  --blood: #e05a4f;
+  --bloodied: #e3893a;
+  --moss: #5fb98a;
+  --ward: #7cc8dc;
+  --rust: #b8664b;
+  --pc: #8fa3d6;
+  --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --round: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --dock-h: 96px;
+  --kb: 0px;
+  --vvh: 100dvh;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--night); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--night);
+  color: var(--moon);
+  font: 16px/1.35 var(--sans);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+html.sheet-open, html.sheet-open body { overflow: hidden; }
+button {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0;
+  cursor: pointer; touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+button:disabled { cursor: default; }
+input { font: inherit; color: var(--moon); margin: 0; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--candle); outline-offset: 2px; }
+
+/* ---------- Header ---------- */
+.top {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(var(--safe-t) + 10px) 16px 10px;
+  background: rgba(22, 27, 38, .94);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.round { font-family: var(--serif); display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.round .r-word { font-size: 18px; color: var(--mist); }
+.round .r-num { font-size: 36px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.round.setup .r-word { font-size: 22px; color: var(--moon); line-height: 36px; }
+.top-actions { display: flex; gap: 8px; flex: none; }
+.tbtn {
+  height: 40px; padding: 0 14px; border-radius: 10px;
+  background: var(--stone); border: 1px solid var(--line);
+  font-size: 15px; font-weight: 600;
+}
+.tbtn:active { background: var(--raised); }
+.tbtn.icon { width: 44px; padding: 0; font-size: 22px; line-height: 1; }
+
+/* ---------- List ---------- */
+.list { padding-bottom: calc(var(--dock-h) + 24px); }
+.row {
+  position: relative;
+  display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  width: 100%; min-height: 70px; padding: 12px 16px;
+  text-align: left; border-bottom: 1px solid var(--line);
+  transition: background-color .35s ease, box-shadow .35s ease;
+}
+.row:active { background-color: var(--stone); }
+.init {
+  width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center;
+  font: 600 19px/1 var(--round); font-variant-numeric: tabular-nums;
+  border: 2px solid var(--rust); color: var(--moon);
+  transition: background-color .35s ease, color .35s ease, box-shadow .35s ease;
+}
+.row.pc .init { border-color: var(--pc); }
+.row.no-init .init { color: var(--faint); border-style: dashed; }
+.who { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.nameline { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.name { font: 600 19px/1.2 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tag { font-size: 13px; flex: none; }
+.tag.upnext { color: #c9a25a; }
+.tag.down { color: var(--blood); font-weight: 600; }
+.tag.out { color: var(--mist); }
+.note {
+  align-self: flex-start; max-width: 100%;
+  font-size: 14px; padding: 1px 8px; border-radius: 6px;
+  background: #252c3d; border: 1px solid #3a4359; color: #dde3f0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fxs { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--mist); min-width: 0; }
+.fxs span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fxs b { font-weight: 600; color: var(--faint); }
+.hp { text-align: right; font-family: var(--round); font-variant-numeric: tabular-nums; min-width: 66px; }
+.hp-cur { font-size: 24px; font-weight: 700; }
+.hp-max { font-size: 14px; color: var(--mist); }
+.hp-temp { display: block; font-size: 13px; font-weight: 600; color: var(--ward); }
+.hp-none { font-size: 14px; color: var(--faint); }
+.hp-bar { display: block; height: 4px; margin-top: 5px; border-radius: 2px; background: #2b3243; overflow: hidden; }
+.hp-bar i { display: block; height: 100%; border-radius: 2px; background: var(--moss); }
+.hp-low .hp-bar i { background: var(--bloodied); }
+.hp-crit .hp-bar i { background: var(--blood); }
+.hp-crit .hp-cur, .row.down .hp-cur { color: var(--blood); }
+.row.out { opacity: .45; }
+.row.out .name { text-decoration: line-through; }
+
+/* The lit turn */
+.row.current {
+  background:
+    radial-gradient(130% 160% at 0% 50%, rgba(242, 179, 61, .24), rgba(242, 179, 61, .07) 55%, rgba(242, 179, 61, 0) 80%),
+    var(--stone);
+  box-shadow: inset 4px 0 0 var(--candle);
+}
+.row.current .init { background: var(--candle); border-color: var(--candle); color: var(--candle-ink); box-shadow: 0 0 20px rgba(242, 179, 61, .5); }
+.row.current .name { color: var(--candle-text); }
+
+.empty { padding: 56px 28px; text-align: center; color: var(--mist); }
+.empty-title { font: 600 24px/1.25 var(--serif); color: var(--moon); margin: 0 0 8px; }
+.empty p { margin: 0 auto 22px; max-width: 30ch; line-height: 1.45; }
+
+/* ---------- Dock: reminders, toast, turn buttons ---------- */
+.dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 14px 12px calc(var(--safe-b) + 10px);
+  background: linear-gradient(to top, var(--night) 72%, rgba(22, 27, 38, 0));
+  pointer-events: none;
+}
+.dock > * { pointer-events: auto; }
+.turnbar { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; }
+.back {
+  height: 62px; border-radius: 14px; background: var(--stone); border: 1px solid var(--line);
+  font-weight: 600; font-size: 17px;
+}
+.back:active { background: var(--raised); }
+.back:disabled { opacity: .35; }
+.next {
+  height: 62px; border-radius: 14px; min-width: 0;
+  background: var(--candle); color: var(--candle-ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15;
+  box-shadow: 0 6px 24px rgba(242, 179, 61, .22);
+}
+.next:active { filter: brightness(.92); }
+.next-main { font-size: 19px; font-weight: 700; }
+.next-sub { font-size: 14px; opacity: .78; max-width: 100%; padding: 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.next:disabled { background: var(--stone); color: var(--mist); box-shadow: none; border: 1px solid var(--line); }
+
+.banner {
+  display: flex; flex-direction: column; gap: 10px;
+  max-height: 44dvh; padding: 12px 14px;
+  background: #202739; border: 1px solid #3b4560; border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+.banner-scroll { overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; }
+.b-title { font: 600 15px/1.3 var(--serif); color: var(--mist); margin-bottom: 2px; }
+.b-group.start .b-title { color: var(--candle-text); }
+.b-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #2f3850; }
+.b-text { font-size: 16px; min-width: 0; overflow-wrap: anywhere; }
+.b-text em { font-style: normal; font-size: 14px; color: var(--mist); margin-left: 4px; white-space: nowrap; }
+.b-item.expired .b-text { color: var(--mist); }
+.b-item.expired .b-text em { color: var(--candle-text); }
+.b-del { flex: none; height: 34px; padding: 0 12px; border-radius: 9px; background: #2c3447; font-size: 14px; color: #f1b3ad; }
+.b-ok { height: 44px; border-radius: 11px; background: #2c3447; font-weight: 600; }
+
+.toast {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 11px 14px; border-radius: 12px;
+  background: #e6e9f0; color: #161b26; font-size: 15px; line-height: 1.3;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+}
+.t-undo { flex: none; font-weight: 700; color: #7a4200; padding: 6px 2px 6px 8px; }
+
+/* ---------- Sheets ---------- */
+.scrim { position: fixed; inset: 0; z-index: 30; background: rgba(5, 8, 14, .62); opacity: 0; transition: opacity .25s ease; }
+.scrim.open { opacity: 1; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: var(--kb); z-index: 31;
+  display: flex; flex-direction: column;
+  max-height: calc(var(--vvh) - var(--safe-t) - 12px);
+  background: #1b2131; border-top: 1px solid #39425a; border-radius: 18px 18px 0 0;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, .5);
+  transform: translateY(100%); transition: transform .28s cubic-bezier(.2, .8, .2, 1);
+}
+.sheet.open { transform: none; }
+.sheet-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 16px 10px; flex: none; }
+.grab { position: absolute; top: 7px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: #3b445b; }
+.sheet-head h2 { margin: 0; min-width: 0; font: 600 23px/1.2 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-done { flex: none; height: 40px; padding: 0 18px; border-radius: 10px; background: #2c3447; font-weight: 700; }
+.sheet-body {
+  overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: 4px 16px max(18px, calc(var(--safe-b) + 14px - var(--kb)));
+}
+.sheet h3 { margin: 26px 0 10px; font: 600 18px/1.3 var(--serif); }
+.field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; font-size: 14px; color: var(--mist); min-width: 0; }
+.txt {
+  width: 100%; height: 46px; padding: 0 12px;
+  border-radius: 11px; border: 1px solid var(--line); background: var(--well);
+  font-size: 17px; color: var(--moon);
+  -webkit-appearance: none; appearance: none;
+}
+.txt::placeholder { color: #5b6479; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.seg {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px;
+  padding: 3px; margin: 0 0 12px; border-radius: 11px; border: 1px solid var(--line); background: var(--well);
+}
+.seg button { height: 38px; border-radius: 8px; font-weight: 600; color: var(--mist); }
+.seg button.on { background: #2c3447; color: var(--moon); }
+.stepper {
+  display: grid; grid-template-columns: 46px 1fr 46px; align-items: center;
+  height: 46px; border-radius: 11px; border: 1px solid var(--line); background: var(--well);
+}
+.stepper button { height: 100%; font-size: 24px; color: var(--moon); }
+.stepper output { text-align: center; font: 600 18px var(--round); font-variant-numeric: tabular-nums; color: var(--moon); }
+.check { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 15px; color: var(--moon); }
+.check input { width: 22px; height: 22px; accent-color: var(--candle); }
+.btn { height: 50px; padding: 0 16px; border-radius: 12px; font-weight: 700; font-size: 16px; }
+.btn.primary { background: var(--moon); color: var(--night); }
+.btn.secondary { background: #2c3447; }
+.btn.secondary:disabled { opacity: .4; }
+.btn.danger { width: 100%; margin-top: 28px; background: transparent; border: 1px solid #6a2f2b; color: #f1a59d; }
+.btn.danger.armed, .menu-item.danger.armed { background: var(--blood); border-color: var(--blood); color: #fff; }
+.wide { width: 100%; }
+.hint { margin: 8px 2px 0; font-size: 13px; line-height: 1.45; color: var(--mist); }
+.form-msg { min-height: 20px; margin: 10px 2px; font-size: 14px; color: var(--moss); }
+.form-msg.err { color: #f1a59d; }
+.empty-note { color: var(--mist); line-height: 1.45; }
+
+/* HP keypad */
+.hp-panel { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 2px 2px 12px; }
+.hpn-cur { font: 700 34px/1 var(--round); font-variant-numeric: tabular-nums; }
+.hpn-max { font: 500 18px var(--round); color: var(--mist); margin-left: 4px; }
+.hpn-temp { display: block; margin-top: 5px; font-size: 14px; font-weight: 600; color: var(--ward); }
+.hpn-none { font-size: 15px; color: var(--mist); }
+.hpn-state { display: block; margin-top: 5px; font-size: 14px; color: var(--blood); font-weight: 600; }
+.amount { min-width: 110px; text-align: right; font: 700 42px/1 var(--round); font-variant-numeric: tabular-nums; }
+.amount.empty { color: #48516a; }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.keypad button { height: 52px; border-radius: 12px; background: #283044; font: 600 24px var(--round); }
+.keypad button:active { background: #353e57; }
+.keypad .k-sm { font: 600 16px var(--sans); color: var(--mist); }
+.hp-actions { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; margin-top: 10px; }
+.act { height: 56px; border-radius: 12px; font-weight: 700; font-size: 17px; }
+.act.heal { background: #1f3a2e; border: 1px solid #2e5a45; color: #93e3b7; }
+.act.temp { background: #1d3540; border: 1px solid #2d5363; color: #ade6f4; }
+.act.dmg { background: var(--blood); color: #fff; }
+.act:active { filter: brightness(1.15); }
+
+/* Reminders in the edit sheet */
+.fx-group + .fx-group { margin-top: 12px; }
+.fx-label { font-size: 14px; color: var(--mist); margin-bottom: 4px; }
+.fx-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.fx-item span { min-width: 0; overflow-wrap: anywhere; }
+.fx-item em { font-style: normal; color: var(--mist); font-size: 14px; margin-left: 4px; white-space: nowrap; }
+.fx-item button { flex: none; height: 34px; padding: 0 12px; border-radius: 9px; background: #2c3447; font-size: 14px; color: #f1b3ad; }
+.fx-none { color: var(--faint); font-size: 15px; margin: 0 0 4px; }
+.fx-add { margin-top: 14px; padding: 12px; border-radius: 14px; background: #171c29; border: 1px solid var(--line); }
+.fx-add .txt { margin-bottom: 10px; }
+.fx-add .seg { margin-bottom: 10px; }
+.fx-row2 { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+.fx-row2 .field { margin: 0; }
+
+/* Initiative sheet */
+.init-row { display: grid; grid-template-columns: minmax(0, 1fr) 78px 66px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ir-name { font: 600 17px/1.25 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ir-name small { display: block; font: 500 13px var(--sans); color: var(--mist); }
+.init-row .txt { text-align: center; font: 600 20px var(--round); padding: 0 6px; }
+.init-row .btn { height: 46px; padding: 0; font-size: 15px; }
+
+/* Menu */
+.menu-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; min-height: 54px; margin-top: 10px; padding: 0 14px;
+  border-radius: 12px; background: #232a3b; font-weight: 600; text-align: left;
+}
+.menu-item.danger { margin-top: 22px; color: #f1a59d; border: 1px solid #6a2f2b; background: transparent; }
+.switch {
+  -webkit-appearance: none; appearance: none; flex: none;
+  width: 50px; height: 30px; border-radius: 15px; background: #3a4357; position: relative; transition: background .2s;
+}
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.switch:checked { background: var(--candle); }
+.switch:checked::after { transform: translateX(20px); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="round setup" id="roundLabel"><span class="r-word">Before combat</span></div>
+  <div class="top-actions">
+    <button type="button" class="tbtn" id="btnInit">Initiative</button>
+    <button type="button" class="tbtn icon" id="btnAdd" aria-label="Add combatant">+</button>
+    <button type="button" class="tbtn icon" id="btnMenu" aria-label="Menu">&#8943;</button>
+  </div>
+</header>
+
+<main class="list" id="list" aria-live="polite"></main>
+
+<div class="dock" id="dock">
+  <section class="banner" id="banner" role="status" hidden></section>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <nav class="turnbar">
+    <button type="button" class="back" id="btnBack">Back</button>
+    <button type="button" class="next" id="btnNext"><span class="next-main">Start combat</span><span class="next-sub"></span></button>
+  </nav>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" hidden></section>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= State ================= */
+const STORE_KEY = 'initiative-helper:v1';
+const $ = (s, r = document) => r.querySelector(s);
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function fresh() {
+  return { v: 1, combatants: [], round: 1, started: false, turnId: null, nextSeq: 1, history: [], wake: false };
+}
+function normalize(s) {
+  const st = Object.assign(fresh(), s);
+  if (!Array.isArray(st.combatants)) st.combatants = [];
+  if (!Array.isArray(st.history)) st.history = [];
+  st.combatants.forEach(c => {
+    c.start = Array.isArray(c.start) ? c.start : [];
+    c.end = Array.isArray(c.end) ? c.end : [];
+    c.temp = c.temp || 0;
+    c.mod = c.mod || 0;
+    c.note = c.note || '';
+    if (c.init === undefined) c.init = null;
+    if (c.hp === undefined) c.hp = null;
+    if (c.max === undefined) c.max = null;
+  });
+  return st;
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    return raw ? normalize(JSON.parse(raw)) : fresh();
+  } catch (e) { return fresh(); }
+}
+let state = load();
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ } }
+const snap = () => JSON.stringify(state);
+function commit() { save(); render(); hideToast(); }
+
+/* ================= Helpers ================= */
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+function num(v) {
+  if (v === null || v === undefined) return null;
+  const t = String(v).trim();
+  if (t === '') return null;
+  const n = parseInt(t, 10);
+  return Number.isFinite(n) ? n : null;
+}
+const d20 = () => 1 + Math.floor(Math.random() * 20);
+const fmtMod = m => (m >= 0 ? '+' : '−') + Math.abs(m);
+const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const baseName = n => n.replace(/\s+\d+$/, '');
+const byId = id => state.combatants.find(c => c.id === id);
+const isOut = c => !c.pc && c.hp !== null && c.hp <= 0;
+const isDown = c => c.pc && c.hp !== null && c.hp <= 0;
+const hpText = c => c.hp + (c.max != null ? '/' + c.max : '');
+const possessive = n => n + '’s';
+
+const DICE_RE = /^(\d*)d(\d+)([+-]\d+)?$/;
+function validHpExpr(raw) {
+  const s = raw.toLowerCase().replace(/\s+/g, '');
+  return /^\d+$/.test(s) || DICE_RE.test(s);
+}
+function rollHp(raw) {
+  const s = raw.toLowerCase().replace(/\s+/g, '');
+  if (/^\d+$/.test(s)) return parseInt(s, 10);
+  const m = s.match(DICE_RE);
+  const n = Math.min(parseInt(m[1] || '1', 10), 100), d = Math.max(1, parseInt(m[2], 10)), k = parseInt(m[3] || '0', 10);
+  let t = k;
+  for (let i = 0; i < n; i++) t += 1 + Math.floor(Math.random() * d);
+  return Math.max(1, t);
+}
+
+function sorted() {
+  return [...state.combatants].sort((a, b) => {
+    if (a.init !== b.init) {
+      if (a.init === null) return 1;
+      if (b.init === null) return -1;
+      return b.init - a.init;
+    }
+    if (a.mod !== b.mod) return b.mod - a.mod;
+    return a.seq - b.seq;
+  });
+}
+
+/* Who acts after the current combatant. Skips defeated monsters. */
+function upcoming(order = sorted()) {
+  if (!order.some(c => !isOut(c))) return null;
+  if (!state.started) return { c: order.find(c => !isOut(c)), wraps: false };
+  const idx = order.findIndex(c => c.id === state.turnId);
+  for (let step = 1; step <= order.length; step++) {
+    const j = idx + step;
+    const c = order[j % order.length];
+    if (!isOut(c)) return { c, wraps: j >= order.length };
+  }
+  return null;
+}
+
+/* ================= Turn flow ================= */
+function fire(c, phase, log) {
+  const out = [];
+  const list = c[phase];
+  for (const fx of [...list]) {
+    const counted = fx.rounds != null;
+    let expired = false;
+    if (counted) {
+      const idx = list.indexOf(fx);
+      log.push({ cid: c.id, phase, fx: Object.assign({}, fx), index: idx });
+      fx.rounds -= 1;
+      if (fx.rounds <= 0) { expired = true; list.splice(idx, 1); }
+    }
+    out.push({ cid: c.id, phase, fid: fx.id, text: fx.text, counted, left: fx.rounds, expired });
+  }
+  return out;
+}
+
+function nextTurn() {
+  const order = sorted();
+  const up = upcoming(order);
+  if (!up) {
+    toast(state.combatants.length ? 'Every monster is defeated and there are no PCs. Heal someone or add combatants.' : 'Add combatants to start combat.');
+    return;
+  }
+  const rec = { turnId: state.turnId, round: state.round, started: state.started, fx: [] };
+  const groups = [];
+  const cur = state.started ? byId(state.turnId) : null;
+  if (cur) {
+    const items = fire(cur, 'end', rec.fx);
+    if (items.length) groups.push({ phase: 'end', title: 'End of ' + possessive(cur.name) + ' turn', items });
+  }
+  if (!state.started) { state.started = true; state.round = 1; }
+  else if (up.wraps) state.round += 1;
+  state.turnId = up.c.id;
+  const sItems = fire(up.c, 'start', rec.fx);
+  if (sItems.length) groups.push({ phase: 'start', title: 'Start of ' + possessive(up.c.name) + ' turn', items: sItems });
+  state.history.push(rec);
+  if (state.history.length > 80) state.history.shift();
+  commit();
+  showBanner(groups);
+  scrollToCurrent();
+}
+
+function stepPointerBack() {
+  const order = sorted();
+  let idx = order.findIndex(c => c.id === state.turnId);
+  if (idx < 0) idx = 0;
+  for (let step = 1; step <= order.length; step++) {
+    const j = idx - step;
+    const c = order[((j % order.length) + order.length) % order.length];
+    if (!isOut(c)) {
+      if (j < 0) state.round = Math.max(1, state.round - 1);
+      state.turnId = c.id;
+      return;
+    }
+  }
+}
+
+function prevTurn() {
+  if (!state.started) return;
+  const rec = state.history.pop();
+  if (rec) {
+    for (const e of [...rec.fx].reverse()) {
+      const c = byId(e.cid);
+      if (!c) continue;
+      const list = c[e.phase];
+      const i = list.findIndex(f => f.id === e.fx.id);
+      if (i >= 0) list[i].rounds = e.fx.rounds;
+      else list.splice(Math.min(e.index, list.length), 0, Object.assign({}, e.fx));
+    }
+    if (!rec.started) { state.started = false; state.turnId = null; state.round = 1; }
+    else if (byId(rec.turnId)) { state.turnId = rec.turnId; state.round = rec.round; }
+    else stepPointerBack();
+  } else {
+    stepPointerBack();
+  }
+  hideBanner();
+  commit();
+  const cur = state.started ? byId(state.turnId) : null;
+  toast(cur ? 'Back to ' + possessive(cur.name) + ' turn.' : 'Back to before combat.');
+  scrollToCurrent();
+}
+
+function removeCombatant(id) {
+  if (state.started && state.turnId === id) {
+    const order = sorted();
+    const idx = order.findIndex(x => x.id === id);
+    let target = null, wrapped = false;
+    for (let step = 1; step < order.length; step++) {
+      const j = idx + step;
+      const x = order[j % order.length];
+      if (!isOut(x)) { target = x; wrapped = j >= order.length; break; }
+    }
+    state.combatants = state.combatants.filter(c => c.id !== id);
+    if (target) { state.turnId = target.id; if (wrapped) state.round += 1; }
+    else { state.started = false; state.turnId = null; state.round = 1; }
+    state.history = [];
+    hideBanner();
+  } else {
+    state.combatants = state.combatants.filter(c => c.id !== id);
+  }
+}
+
+/* ================= HP ================= */
+function applyDamage(c, n) {
+  const wasZero = c.hp <= 0;
+  let rest = n, absorbed = 0;
+  if (c.temp > 0) { absorbed = Math.min(c.temp, rest); c.temp -= absorbed; rest -= absorbed; }
+  const before = c.hp;
+  c.hp = Math.max(0, c.hp - rest);
+  const overflow = rest - before;
+  if (c.pc && rest > 0) {
+    if (wasZero) {
+      if (c.max != null && rest >= c.max) return c.name + ' takes ' + n + ' damage at 0 HP. Massive damage: instant death.';
+      return c.name + ' takes damage at 0 HP: one failed death save, or two if it was a crit.';
+    }
+    if (c.hp === 0) {
+      if (c.max != null && overflow >= c.max) return c.name + ' takes ' + n + ' damage. Massive damage: instant death.';
+      return c.name + ' drops to 0 HP and starts making death saves.';
+    }
+  }
+  if (!c.pc && c.hp === 0 && before > 0) return c.name + ' takes ' + n + ' damage and is defeated.';
+  return c.name + ' takes ' + n + ' damage' + (absorbed ? ' (' + absorbed + ' to temp HP)' : '') + '. HP ' + hpText(c) + '.';
+}
+function applyHeal(c, n) {
+  const was = c.hp;
+  c.hp = c.max != null ? Math.min(c.max, c.hp + n) : c.hp + n;
+  const gained = c.hp - was;
+  if (was <= 0 && c.hp > 0) return c.name + ' regains ' + gained + ' HP and is ' + (c.pc ? 'back up.' : 'back in the fight.');
+  return c.name + ' regains ' + gained + ' HP. HP ' + hpText(c) + '.';
+}
+function applyTemp(c, n) {
+  c.temp = n;
+  return n ? c.name + ' has ' + n + ' temporary HP.' : possessive(c.name) + ' temporary HP cleared.';
+}
+
+/* ================= Rendering ================= */
+const listEl = $('#list'), dock = $('#dock'), banner = $('#banner'), toastEl = $('#toast');
+const btnNext = $('#btnNext'), btnBack = $('#btnBack'), roundLabel = $('#roundLabel');
+
+function rowHTML(c, curId, nextId) {
+  const out = isOut(c), down = isDown(c);
+  const pct = (c.max && c.hp !== null) ? Math.max(0, Math.min(1, c.hp / c.max)) : null;
+  const hpClass = pct === null ? '' : pct <= 0.25 ? 'hp-crit' : pct <= 0.5 ? 'hp-low' : 'hp-ok';
+  const cls = ['row', c.pc ? 'pc' : 'npc'];
+  if (c.id === curId) cls.push('current');
+  if (out) cls.push('out');
+  if (down) cls.push('down');
+  if (c.init === null) cls.push('no-init');
+
+  let tag = '';
+  if (out) tag = '<span class="tag out">defeated</span>';
+  else if (down) tag = '<span class="tag down">down</span>';
+  else if (c.id === nextId) tag = '<span class="tag upnext">up next</span>';
+
+  const fx = [
+    ...c.start.map(f => '<span><b>Start:</b> ' + esc(f.text) + (f.rounds != null ? ' (' + f.rounds + ' left)' : '') + '</span>'),
+    ...c.end.map(f => '<span><b>End:</b> ' + esc(f.text) + (f.rounds != null ? ' (' + f.rounds + ' left)' : '') + '</span>')
+  ].join('');
+
+  let hp;
+  if (c.hp === null) hp = '<span class="hp-none">no HP</span>';
+  else {
+    hp = (c.temp ? '<span class="hp-temp">+' + c.temp + ' temp</span>' : '') +
+      '<span class="hp-cur">' + c.hp + '</span>' +
+      (c.max != null ? '<span class="hp-max">/' + c.max + '</span>' : '') +
+      (pct !== null ? '<span class="hp-bar"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></span>' : '');
+  }
+
+  const label = c.name + ', initiative ' + (c.init === null ? 'not set' : c.init) + ', HP ' + (c.hp === null ? 'not set' : hpText(c)) + (c.id === curId ? ', current turn' : '');
+  return '<button type="button" class="' + cls.join(' ') + '" data-id="' + c.id + '" aria-label="' + esc(label) + '">' +
+    '<span class="init">' + (c.init === null ? '–' : c.init) + '</span>' +
+    '<span class="who"><span class="nameline"><span class="name">' + esc(c.name) + '</span>' + tag + '</span>' +
+    (c.note ? '<span class="note">' + esc(c.note) + '</span>' : '') +
+    (fx ? '<span class="fxs">' + fx + '</span>' : '') +
+    '</span>' +
+    '<span class="hp ' + hpClass + '">' + hp + '</span>' +
+    '</button>';
+}
+
+function render() {
+  const order = sorted();
+  const up = upcoming(order);
+  const curId = state.started ? state.turnId : null;
+
+  if (state.started) {
+    roundLabel.className = 'round';
+    roundLabel.innerHTML = '<span class="r-word">Round</span><span class="r-num">' + state.round + '</span>';
+  } else {
+    roundLabel.className = 'round setup';
+    roundLabel.innerHTML = '<span class="r-word">Before combat</span>';
+  }
+
+  if (!order.length) {
+    listEl.innerHTML = '<div class="empty"><p class="empty-title">No combatants yet</p>' +
+      '<p>Add your party and this fight’s monsters, enter initiative, then start combat.</p>' +
+      '<button type="button" class="btn primary" data-empty-add>Add combatant</button></div>';
+  } else {
+    listEl.innerHTML = order.map(c => rowHTML(c, curId, state.started && up ? up.c.id : null)).join('');
+  }
+
+  const main = btnNext.querySelector('.next-main'), sub = btnNext.querySelector('.next-sub');
+  if (!up) {
+    btnNext.disabled = true;
+    main.textContent = state.started ? 'Next turn' : 'Start combat';
+    sub.textContent = order.length ? 'No one can act' : 'Add combatants first';
+  } else if (!state.started) {
+    btnNext.disabled = false;
+    main.textContent = 'Start combat';
+    sub.textContent = up.c.name + ' goes first';
+  } else {
+    btnNext.disabled = false;
+    main.textContent = 'Next turn';
+    sub.textContent = up.wraps ? up.c.name + ' starts round ' + (state.round + 1) : up.c.name;
+  }
+  btnBack.disabled = !state.started;
+}
+
+function scrollToCurrent() {
+  requestAnimationFrame(() => {
+    const el = listEl.querySelector('.row.current');
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const topLimit = $('.top').getBoundingClientRect().bottom + 8;
+    const bottomLimit = window.innerHeight - dock.offsetHeight - 8;
+    if (r.top < topLimit || r.bottom > bottomLimit) {
+      const room = Math.max(0, bottomLimit - topLimit - r.height);
+      const target = window.scrollY + r.top - topLimit - room / 3;
+      window.scrollTo({ top: Math.max(0, target), behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+  });
+}
+
+/* ================= Reminder banner ================= */
+function showBanner(groups) {
+  if (!groups.length) { hideBanner(); return; }
+  banner.innerHTML = '<div class="banner-scroll">' + groups.map(g =>
+    '<div class="b-group ' + g.phase + '"><div class="b-title">' + esc(g.title) + '</div>' +
+    g.items.map(it =>
+      '<div class="b-item' + (it.expired ? ' expired' : '') + '"><span class="b-text">' + esc(it.text) +
+      (it.counted ? (it.expired ? ' <em>ends now</em>' : ' <em>' + it.left + ' left</em>') : '') + '</span>' +
+      (it.expired ? '' : '<button type="button" class="b-del" data-cid="' + it.cid + '" data-phase="' + it.phase + '" data-fid="' + it.fid + '">Remove</button>') +
+      '</div>').join('') +
+    '</div>').join('') + '</div><button type="button" class="b-ok">Got it</button>';
+  banner.hidden = false;
+}
+function hideBanner() { banner.hidden = true; banner.innerHTML = ''; }
+banner.addEventListener('click', e => {
+  if (e.target.closest('.b-ok')) { hideBanner(); return; }
+  const del = e.target.closest('.b-del');
+  if (!del) return;
+  const c = byId(del.dataset.cid);
+  if (!c) return;
+  const fx = c[del.dataset.phase].find(f => f.id === del.dataset.fid);
+  if (!fx) { del.closest('.b-item').remove(); return; }
+  const before = snap();
+  c[del.dataset.phase] = c[del.dataset.phase].filter(f => f.id !== del.dataset.fid);
+  const item = del.closest('.b-item'), group = item.parentElement;
+  item.remove();
+  if (!group.querySelector('.b-item')) group.remove();
+  if (!banner.querySelector('.b-item')) hideBanner();
+  commit();
+  toast('Removed reminder: ' + fx.text, { undo: before });
+});
+
+/* ================= Toast ================= */
+let toastTimer = null;
+function toast(msg, opts = {}) {
+  clearTimeout(toastTimer);
+  toastEl.innerHTML = '<span>' + esc(msg) + '</span>' + (opts.undo ? '<button type="button" class="t-undo">Undo</button>' : '');
+  toastEl.hidden = false;
+  if (opts.undo) {
+    toastEl.querySelector('.t-undo').onclick = () => {
+      state = normalize(JSON.parse(opts.undo));
+      save(); render(); hideToast();
+    };
+  }
+  toastTimer = setTimeout(hideToast, opts.undo ? 6500 : 3800);
+}
+function hideToast() { clearTimeout(toastTimer); toastEl.hidden = true; toastEl.innerHTML = ''; }
+
+/* ================= Sheets ================= */
+const sheet = $('#sheet'), scrim = $('#scrim');
+let sheetOnClose = null;
+
+function openSheet({ title, body, mount, onClose }) {
+  sheet.innerHTML = '<div class="sheet-head"><div class="grab"></div><h2 id="sheetTitle">' + esc(title) + '</h2>' +
+    '<button type="button" class="sheet-done">Done</button></div><div class="sheet-body">' + body + '</div>';
+  sheet.setAttribute('aria-labelledby', 'sheetTitle');
+  sheet.hidden = false; scrim.hidden = false;
+  void sheet.offsetHeight;
+  sheet.classList.add('open'); scrim.classList.add('open');
+  document.documentElement.classList.add('sheet-open');
+  sheet.querySelector('.sheet-done').onclick = closeSheet;
+  sheetOnClose = onClose || null;
+  if (mount) mount(sheet.querySelector('.sheet-body'));
+}
+function closeSheet() {
+  if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
+  sheet.classList.remove('open'); scrim.classList.remove('open');
+  document.documentElement.classList.remove('sheet-open');
+  const fn = sheetOnClose; sheetOnClose = null;
+  if (fn) fn();
+  setTimeout(() => {
+    if (!sheet.classList.contains('open')) { sheet.hidden = true; scrim.hidden = true; sheet.innerHTML = ''; }
+  }, 300);
+}
+scrim.addEventListener('click', closeSheet);
+
+/* Keep sheets above the iOS keyboard and scroll focused fields into view. */
+function syncViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const kb = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
+  document.documentElement.style.setProperty('--kb', kb + 'px');
+  document.documentElement.style.setProperty('--vvh', vv.height + 'px');
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', syncViewport);
+  window.visualViewport.addEventListener('scroll', syncViewport);
+}
+sheet.addEventListener('focusin', e => {
+  if (!e.target.matches('input')) return;
+  setTimeout(() => {
+    const body = sheet.querySelector('.sheet-body');
+    if (!body || !body.contains(e.target)) return;
+    const r = e.target.getBoundingClientRect(), b = body.getBoundingClientRect();
+    if (r.bottom > b.bottom - 12 || r.top < b.top + 12) body.scrollTop += (r.top - b.top) - b.height / 3;
+  }, 350);
+});
+
+function stepperHTML(id, val, fmt = fmtMod) {
+  return '<div class="stepper" id="' + id + '"><button type="button" data-d="-1" aria-label="Decrease">−</button>' +
+    '<output>' + fmt(val) + '</output><button type="button" data-d="1" aria-label="Increase">+</button></div>';
+}
+function wireStepper(el, get, set, min, max, fmt = fmtMod) {
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button[data-d]');
+    if (!b) return;
+    const v = Math.max(min, Math.min(max, get() + Number(b.dataset.d)));
+    set(v);
+    el.querySelector('output').textContent = fmt(v);
+  });
+}
+function wireSeg(el, onPick) {
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if (!b) return;
+    el.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    onPick(b.dataset.v);
+  });
+}
+function armConfirm(btn, armedLabel, action) {
+  const original = btn.textContent;
+  let timer = null;
+  btn.addEventListener('click', () => {
+    if (btn.classList.contains('armed')) { clearTimeout(timer); action(); return; }
+    btn.classList.add('armed'); btn.textContent = armedLabel;
+    timer = setTimeout(() => { btn.classList.remove('armed'); btn.textContent = original; }, 3000);
+  });
+}
+
+/* ---------- Edit combatant ---------- */
+function hpNowHTML(c) {
+  if (c.hp === null) return '<span class="hpn-none">HP not set. Add it under Details.</span>';
+  return '<span class="hpn-cur">' + c.hp + '</span>' + (c.max != null ? '<span class="hpn-max">/ ' + c.max + '</span>' : '') +
+    (c.temp ? '<span class="hpn-temp">+' + c.temp + ' temporary HP</span>' : '') +
+    (isOut(c) ? '<span class="hpn-state">Defeated</span>' : isDown(c) ? '<span class="hpn-state">Down, making death saves</span>' : '');
+}
+function fxListHTML(c) {
+  if (!c.start.length && !c.end.length) return '<p class="fx-none">No reminders yet.</p>';
+  const block = (phase, label) => c[phase].length ?
+    '<div class="fx-group"><div class="fx-label">' + label + '</div>' + c[phase].map(f =>
+      '<div class="fx-item"><span>' + esc(f.text) + (f.rounds != null ? '<em>' + f.rounds + ' left</em>' : '') + '</span>' +
+      '<button type="button" data-del="' + phase + ':' + f.id + '">Remove</button></div>').join('') + '</div>' : '';
+  return block('start', 'At the start of their turn') + block('end', 'At the end of their turn');
+}
+function tieNeighbors(c) {
+  if (c.init === null) return { up: null, down: null };
+  const order = sorted();
+  const i = order.findIndex(x => x.id === c.id);
+  const same = x => x && x.init === c.init && x.mod === c.mod;
+  return { up: same(order[i - 1]) ? order[i - 1] : null, down: same(order[i + 1]) ? order[i + 1] : null };
+}
+
+function openEdit(id) {
+  const c = byId(id);
+  if (!c) return;
+  let amount = '';
+  const numAttrs = 'class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off"';
+  const body =
+    '<div class="hp-panel"><div id="hpNow"></div><div class="amount empty" id="amt" aria-live="polite">0</div></div>' +
+    '<div class="keypad" id="keypad">' +
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => '<button type="button" data-k="' + n + '">' + n + '</button>').join('') +
+      '<button type="button" class="k-sm" data-k="C">Clear</button><button type="button" data-k="0">0</button>' +
+      '<button type="button" class="k-sm" data-k="B" aria-label="Delete last digit">⌫</button>' +
+    '</div>' +
+    '<div class="hp-actions" id="hpActions">' +
+      '<button type="button" class="act heal" data-act="heal">Heal</button>' +
+      '<button type="button" class="act temp" data-act="temp">Temp HP</button>' +
+      '<button type="button" class="act dmg" data-act="dmg">Damage</button>' +
+    '</div>' +
+    '<p class="form-msg err" id="hpMsg" hidden></p>' +
+    '<label class="field" style="margin-top:16px">Note<input id="eNote" class="txt" value="' + esc(c.note) + '" placeholder="Condition or short note, e.g. Prone" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60"></label>' +
+    '<h3>Turn reminders</h3>' +
+    '<div id="fxList"></div>' +
+    '<div class="fx-add">' +
+      '<input id="fxText" class="txt" placeholder="e.g. Wis save vs Hold Person, DC 14" autocomplete="off" autocorrect="off" maxlength="80">' +
+      '<div class="seg" id="fxWhen"><button type="button" data-v="start" class="on">Start of turn</button><button type="button" data-v="end">End of turn</button></div>' +
+      '<div class="fx-row2"><label class="field">Rounds<input id="fxRounds" ' + numAttrs + ' placeholder="Until removed"></label>' +
+      '<button type="button" class="btn secondary" id="fxAdd">Add reminder</button></div>' +
+      '<p class="form-msg err" id="fxMsg" hidden></p>' +
+      '<p class="hint">With rounds set, a reminder counts down each time it comes up and removes itself at 0.</p>' +
+    '</div>' +
+    '<h3>Details</h3>' +
+    '<label class="field">Name<input id="eName" class="txt" value="' + esc(c.name) + '" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="40"></label>' +
+    '<div class="seg" id="eSide"><button type="button" data-v="pc"' + (c.pc ? ' class="on"' : '') + '>PC</button><button type="button" data-v="npc"' + (c.pc ? '' : ' class="on"') + '>Monster</button></div>' +
+    '<div class="grid2">' +
+      '<label class="field">Initiative<input id="eInit" ' + numAttrs + ' value="' + (c.init == null ? '' : c.init) + '"></label>' +
+      '<div class="field"><span>Init bonus</span>' + stepperHTML('eMod', c.mod) + '</div>' +
+    '</div>' +
+    '<div class="grid3">' +
+      '<label class="field">Current HP<input id="eHp" ' + numAttrs + ' value="' + (c.hp == null ? '' : c.hp) + '"></label>' +
+      '<label class="field">Max HP<input id="eMax" ' + numAttrs + ' value="' + (c.max == null ? '' : c.max) + '"></label>' +
+      '<label class="field">Temp HP<input id="eTemp" ' + numAttrs + ' value="' + (c.temp || '') + '"></label>' +
+    '</div>' +
+    '<div id="tieBox"></div>' +
+    '<button type="button" class="btn danger" id="eRemove">Remove from combat</button>';
+
+  openSheet({
+    title: c.name, body,
+    mount(b) {
+      const amtEl = $('#amt', b), hpNow = $('#hpNow', b), hpMsg = $('#hpMsg', b);
+      const paintHp = () => { hpNow.innerHTML = hpNowHTML(c); };
+      const paintAmt = () => { amtEl.textContent = amount || '0'; amtEl.classList.toggle('empty', !amount); };
+      const showHpMsg = m => { hpMsg.textContent = m; hpMsg.hidden = false; };
+      paintHp();
+
+      $('#keypad', b).addEventListener('click', e => {
+        const btn = e.target.closest('button[data-k]');
+        if (!btn) return;
+        const k = btn.dataset.k;
+        if (k === 'C') amount = '';
+        else if (k === 'B') amount = amount.slice(0, -1);
+        else if (amount.length < 4) amount = (amount + k).replace(/^0+(?=\d)/, '');
+        hpMsg.hidden = true;
+        paintAmt();
+      });
+
+      $('#hpActions', b).addEventListener('click', e => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        const act = btn.dataset.act;
+        const n = parseInt(amount || '0', 10);
+        if (act !== 'temp' && !n) { showHpMsg('Enter an amount on the keypad first.'); return; }
+        if (act !== 'temp' && c.hp === null) { showHpMsg('Set Current HP under Details first.'); return; }
+        const before = snap();
+        const msg = act === 'dmg' ? applyDamage(c, n) : act === 'heal' ? applyHeal(c, n) : applyTemp(c, n);
+        commit();
+        closeSheet();
+        toast(msg, { undo: before });
+      });
+
+      $('#eNote', b).addEventListener('input', e => { c.note = e.target.value.trim(); commit(); });
+
+      // Reminders
+      const fxList = $('#fxList', b), fxMsg = $('#fxMsg', b);
+      const paintFx = () => { fxList.innerHTML = fxListHTML(c); };
+      paintFx();
+      fxList.addEventListener('click', e => {
+        const btn = e.target.closest('[data-del]');
+        if (!btn) return;
+        const [phase, fid] = btn.dataset.del.split(':');
+        c[phase] = c[phase].filter(f => f.id !== fid);
+        commit(); paintFx();
+      });
+      let fxWhen = 'start';
+      wireSeg($('#fxWhen', b), v => { fxWhen = v; });
+      $('#fxAdd', b).addEventListener('click', () => {
+        const textEl = $('#fxText', b), roundsEl = $('#fxRounds', b);
+        const text = textEl.value.trim();
+        if (!text) { fxMsg.textContent = 'Type the reminder first.'; fxMsg.hidden = false; return; }
+        const r = num(roundsEl.value);
+        c[fxWhen].push({ id: uid(), text, rounds: r && r > 0 ? r : null });
+        textEl.value = ''; roundsEl.value = ''; fxMsg.hidden = true;
+        commit(); paintFx();
+      });
+
+      // Details
+      const title = $('#sheetTitle');
+      $('#eName', b).addEventListener('input', e => {
+        const v = e.target.value.trim();
+        if (v) { c.name = v; title.textContent = v; commit(); }
+      });
+      wireSeg($('#eSide', b), v => { c.pc = v === 'pc'; commit(); paintHp(); });
+      const tieBox = $('#tieBox', b);
+      const paintTies = () => {
+        const t = tieNeighbors(c);
+        if (!t.up && !t.down) { tieBox.innerHTML = ''; return; }
+        const names = [t.up, t.down].filter(Boolean).map(x => esc(x.name)).join(' and ');
+        tieBox.innerHTML = '<h3>Tied initiative</h3><p class="hint" style="margin:0 2px 10px">Tied with ' + names + '. Choose who acts first.</p>' +
+          '<div class="grid2"><button type="button" class="btn secondary" data-move="up"' + (t.up ? '' : ' disabled') + '>Act earlier</button>' +
+          '<button type="button" class="btn secondary" data-move="down"' + (t.down ? '' : ' disabled') + '>Act later</button></div>';
+      };
+      paintTies();
+      tieBox.addEventListener('click', e => {
+        const btn = e.target.closest('[data-move]');
+        if (!btn) return;
+        const t = tieNeighbors(c);
+        const other = btn.dataset.move === 'up' ? t.up : t.down;
+        if (!other) return;
+        const s = c.seq; c.seq = other.seq; other.seq = s;
+        commit(); paintTies();
+      });
+      $('#eInit', b).addEventListener('input', e => { c.init = num(e.target.value); commit(); paintTies(); });
+      wireStepper($('#eMod', b), () => c.mod, v => { c.mod = v; commit(); paintTies(); }, -10, 20);
+      $('#eHp', b).addEventListener('input', e => { c.hp = num(e.target.value); commit(); paintHp(); });
+      $('#eMax', b).addEventListener('input', e => { c.max = num(e.target.value); commit(); paintHp(); });
+      $('#eTemp', b).addEventListener('input', e => { c.temp = Math.max(0, num(e.target.value) || 0); commit(); paintHp(); });
+
+      armConfirm($('#eRemove', b), 'Tap again to remove', () => {
+        const before = snap(), name = c.name;
+        removeCombatant(c.id);
+        commit();
+        closeSheet();
+        toast('Removed ' + name + '.', { undo: before });
+      });
+    }
+  });
+}
+
+/* ---------- Add combatants ---------- */
+function numberedNames(base, count) {
+  const re = new RegExp('^' + escapeRe(base) + '(?:\\s+(\\d+))?$', 'i');
+  let maxN = 0, plain = false;
+  for (const c of state.combatants) {
+    const m = c.name.match(re);
+    if (m) { if (m[1]) maxN = Math.max(maxN, parseInt(m[1], 10)); else plain = true; }
+  }
+  if (!maxN && !plain && count === 1) return [base];
+  const start = Math.max(maxN, plain ? 1 : 0) + 1;
+  return Array.from({ length: count }, (_, i) => base + ' ' + (start + i));
+}
+
+function openAdd() {
+  let side = 'npc', count = 1, mod = 0;
+  const body =
+    '<div class="seg" id="aSide"><button type="button" data-v="pc">PC</button><button type="button" data-v="npc" class="on">Monster</button></div>' +
+    '<label class="field">Name<input id="aName" class="txt" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="40" placeholder="e.g. Goblin"></label>' +
+    '<div class="grid2">' +
+      '<label class="field">Max HP<input id="aMax" class="txt" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="7 or 2d6"></label>' +
+      '<div class="field" id="aCountWrap"><span>How many</span>' + stepperHTML('aCount', 1, String) + '</div>' +
+      '<label class="field" id="aCurWrap" hidden>Current HP<input id="aCur" class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Same as max"></label>' +
+    '</div>' +
+    '<div class="grid2">' +
+      '<label class="field">Initiative<input id="aInit" class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Blank to roll"></label>' +
+      '<div class="field"><span>Init bonus</span>' + stepperHTML('aMod', 0) + '</div>' +
+    '</div>' +
+    '<label class="check" id="aEachWrap"><input type="checkbox" id="aEach"> Roll initiative for each one separately</label>' +
+    '<label class="field">Note<input id="aNote" class="txt" autocomplete="off" autocorrect="off" maxlength="60" placeholder="Optional"></label>' +
+    '<p class="form-msg" id="aMsg"></p>' +
+    '<button type="button" class="btn primary wide" id="aGo">Add</button>' +
+    '<p class="hint">This stays open so you can add the next one. Tap Done when you’re finished. Init bonus also breaks initiative ties.</p>';
+
+  openSheet({
+    title: 'Add combatant', body,
+    mount(b) {
+      const name = $('#aName', b), max = $('#aMax', b), cur = $('#aCur', b), init = $('#aInit', b), note = $('#aNote', b), each = $('#aEach', b), msg = $('#aMsg', b);
+      const say = (t, err) => { msg.textContent = t; msg.classList.toggle('err', !!err); };
+      const paintSide = () => {
+        const pc = side === 'pc';
+        $('#aCountWrap', b).hidden = pc;
+        $('#aEachWrap', b).hidden = pc;
+        $('#aCurWrap', b).hidden = !pc;
+        max.placeholder = pc ? 'e.g. 38' : '7 or 2d6';
+        max.inputMode = pc ? 'numeric' : 'text';
+        init.placeholder = pc ? 'Blank to set later' : 'Blank to roll';
+        name.placeholder = pc ? 'e.g. Aria' : 'e.g. Goblin';
+      };
+      paintSide();
+      wireSeg($('#aSide', b), v => { side = v; paintSide(); say(''); });
+      wireStepper($('#aCount', b), () => count, v => { count = v; }, 1, 20, String);
+      wireStepper($('#aMod', b), () => mod, v => { mod = v; }, -10, 20);
+
+      $('#aGo', b).addEventListener('click', () => {
+        const pc = side === 'pc';
+        const nm = name.value.trim();
+        if (!nm) { say('Enter a name first.', true); return; }
+        const maxRaw = max.value.trim();
+        if (maxRaw && !(pc ? num(maxRaw) !== null : validHpExpr(maxRaw))) {
+          say(pc ? 'Max HP should be a number.' : 'Max HP should be a number or dice, like 2d8+2.', true); return;
+        }
+        const initV = num(init.value);
+        const names = pc ? [nm] : numberedNames(nm, count);
+        const shared = (!pc && initV === null && !each.checked) ? d20() + mod : null;
+        for (const n of names) {
+          const mx = maxRaw ? (pc ? num(maxRaw) : rollHp(maxRaw)) : null;
+          const ini = pc ? initV : (initV !== null ? initV : (each.checked ? d20() + mod : shared));
+          const hp = pc ? (num(cur.value) !== null ? num(cur.value) : mx) : mx;
+          state.combatants.push({
+            id: uid(), seq: state.nextSeq++, name: n, pc, init: ini, mod,
+            hp, max: mx, temp: 0, note: note.value.trim(), start: [], end: []
+          });
+        }
+        commit();
+        const who = names.length > 1 ? names[0] + ' to ' + names[names.length - 1] : names[0];
+        let extra = '';
+        if (!pc && initV === null) extra = shared !== null ? ', initiative ' + shared : ', initiative rolled for each';
+        say('Added ' + who + extra + '.');
+        name.value = ''; max.value = ''; cur.value = ''; init.value = ''; note.value = ''; each.checked = false;
+        count = 1; $('#aCount output', b).textContent = '1';
+      });
+    }
+  });
+}
+
+/* ---------- Initiative entry ---------- */
+function openInit() {
+  const list = [...state.combatants].sort((a, b) => a.pc === b.pc ? a.seq - b.seq : (a.pc ? -1 : 1));
+  const body = !list.length ? '<p class="empty-note">Add combatants first, then enter their initiative here.</p>' :
+    '<button type="button" class="btn secondary wide" id="iRoll">Roll for monsters without initiative</button>' +
+    '<p class="hint">Monsters with the same name share one roll.</p><p class="form-msg" id="iMsg"></p>' +
+    '<div>' + list.map(c =>
+      '<div class="init-row"><span class="ir-name">' + esc(c.name) + '<small>' + (c.pc ? 'PC' : 'Monster') + ', bonus ' + fmtMod(c.mod) + '</small></span>' +
+      '<input class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-id="' + c.id + '" value="' + (c.init == null ? '' : c.init) + '" aria-label="Initiative for ' + esc(c.name) + '">' +
+      '<button type="button" class="btn secondary" data-roll="' + c.id + '">Roll</button></div>').join('') + '</div>';
+  openSheet({
+    title: 'Initiative', body,
+    mount(b) {
+      const setField = c => { const inp = b.querySelector('input[data-id="' + c.id + '"]'); if (inp) inp.value = c.init == null ? '' : c.init; };
+      b.addEventListener('input', e => {
+        const id = e.target.dataset && e.target.dataset.id;
+        if (!id) return;
+        const c = byId(id);
+        if (c) { c.init = num(e.target.value); commit(); }
+      });
+      b.addEventListener('click', e => {
+        const rb = e.target.closest('[data-roll]');
+        if (rb) {
+          const c = byId(rb.dataset.roll);
+          if (c) { c.init = d20() + c.mod; setField(c); commit(); }
+          return;
+        }
+        if (e.target.closest('#iRoll')) {
+          const rolls = {};
+          let n = 0;
+          for (const c of state.combatants) {
+            if (c.pc || c.init !== null) continue;
+            const key = baseName(c.name).toLowerCase() + '|' + c.mod;
+            if (!(key in rolls)) rolls[key] = d20() + c.mod;
+            c.init = rolls[key]; setField(c); n++;
+          }
+          commit();
+          $('#iMsg', b).textContent = n ? 'Rolled for ' + n + (n === 1 ? ' monster.' : ' monsters.') : 'Every monster already has initiative.';
+        }
+      });
+    }
+  });
+}
+
+/* ---------- Menu ---------- */
+let wakeSentinel = null;
+const canWake = 'wakeLock' in navigator;
+async function acquireWake() {
+  if (!canWake || !state.wake || wakeSentinel || document.visibilityState !== 'visible') return;
+  try {
+    wakeSentinel = await navigator.wakeLock.request('screen');
+    wakeSentinel.addEventListener('release', () => { wakeSentinel = null; });
+  } catch (e) { /* not allowed right now */ }
+}
+document.addEventListener('visibilitychange', acquireWake);
+document.addEventListener('pointerdown', acquireWake, { passive: true });
+
+function openMenu() {
+  const body =
+    '<button type="button" class="menu-item" id="mInit">Enter initiative</button>' +
+    '<button type="button" class="menu-item" id="mNew">New encounter</button>' +
+    '<p class="hint">Removes the monsters and resets the round. PCs keep their HP and notes. Their initiative and reminders are cleared.</p>' +
+    (canWake ? '<label class="menu-item"><span>Keep screen awake</span><input type="checkbox" class="switch" id="mWake"' + (state.wake ? ' checked' : '') + '></label>' : '') +
+    '<button type="button" class="menu-item danger" id="mClear">Clear everything</button>' +
+    '<h3>Tips</h3>' +
+    '<p class="hint">Tap any row to deal damage, heal, change its note, or add turn reminders.</p>' +
+    '<p class="hint">Reminders pop up when you tap Next turn: end-of-turn ones for the creature finishing, then start-of-turn ones for the creature starting. Give a reminder a number of rounds and it counts itself down.</p>' +
+    '<p class="hint">Monsters at 0 HP are skipped. PCs at 0 HP still get a turn for death saves.</p>' +
+    '<p class="hint">Back undoes the last Next turn, including reminder countdowns. HP changes stay as they are.</p>' +
+    '<p class="hint">Everything saves on this device as you go.</p>';
+  openSheet({
+    title: 'Menu', body,
+    mount(b) {
+      $('#mInit', b).addEventListener('click', () => { closeSheet(); setTimeout(openInit, 320); });
+      armConfirm($('#mNew', b), 'Tap again to start a new encounter', () => {
+        const before = snap();
+        state.combatants = state.combatants.filter(c => c.pc);
+        state.combatants.forEach(c => { c.init = null; c.start = []; c.end = []; });
+        state.round = 1; state.started = false; state.turnId = null; state.history = [];
+        hideBanner(); commit(); closeSheet();
+        toast('New encounter. Add the monsters, then enter initiative.', { undo: before });
+      });
+      armConfirm($('#mClear', b), 'Tap again to clear everything', () => {
+        const before = snap();
+        state = Object.assign(fresh(), { wake: state.wake });
+        hideBanner(); commit(); closeSheet();
+        toast('Cleared everything.', { undo: before });
+      });
+      const wake = $('#mWake', b);
+      if (wake) wake.addEventListener('change', async () => {
+        state.wake = wake.checked; save();
+        if (state.wake) {
+          await acquireWake();
+          if (!wakeSentinel) { state.wake = false; wake.checked = false; save(); toast('This device didn’t allow keeping the screen awake.'); }
+        } else if (wakeSentinel) {
+          try { await wakeSentinel.release(); } catch (e) { /* ignore */ }
+          wakeSentinel = null;
+        }
+      });
+    }
+  });
+}
+
+/* ================= Wiring ================= */
+listEl.addEventListener('click', e => {
+  if (e.target.closest('[data-empty-add]')) { openAdd(); return; }
+  const row = e.target.closest('.row');
+  if (row) openEdit(row.dataset.id);
+});
+btnNext.addEventListener('click', nextTurn);
+btnBack.addEventListener('click', prevTurn);
+$('#btnAdd').addEventListener('click', openAdd);
+$('#btnInit').addEventListener('click', openInit);
+$('#btnMenu').addEventListener('click', openMenu);
+
+if ('ResizeObserver' in window) {
+  new ResizeObserver(() => document.documentElement.style.setProperty('--dock-h', dock.offsetHeight + 'px')).observe(dock);
+}
+
+window.addEventListener('storage', e => { if (e.key === STORE_KEY) { state = load(); render(); } });
+
+render();
+syncViewport();
+scrollToCurrent();
+acquireWake();
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+})();
+</script>
+</body>
+</html>
