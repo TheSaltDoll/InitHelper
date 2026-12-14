@@ -28,7 +28,7 @@ Data is saved on the phone as you go. Safari and the home-screen app keep separa
 
 ## Updating
 
-Upload the changed files to GitHub, replacing the old ones, then open the app once while online and it loads the newest version. Data saved by an earlier version carries over. If you change `sw.js`, also change the `CACHE` name in it, for example `initiative-helper-v4`.
+Upload the changed files to GitHub, replacing the old ones, then open the app once while online and it loads the newest version. Data saved by an earlier version carries over. If you change `sw.js`, also change the `CACHE` name in it, for example `initiative-helper-v5`.
 
 ## How it works
 
@@ -46,7 +46,9 @@ Upload the changed files to GitHub, replacing the old ones, then open the app on
   - tie it to a caster's concentration.
 
   The Conditions tab also has the free-text note and a short rules summary for every condition.
-- **Custom statuses** track effects that aren't official conditions, such as Bless, Hunter's Mark, Rage, Bardic Inspiration or a monster's lingering effect. Pick **Custom…** in the Add condition panel, or tap **New custom status…** in the Conditions tab. Give it a name and an optional one-line effect, like "+1d4 to attacks and saves." Custom statuses work like conditions: several targets at once, any way of ending, and tied to concentration. They show as teal tags and never pop up on a turn unless you give them a save. Names you use are saved as quick-tap chips in every Conditions tab, most recent first.
+- **Custom statuses** track effects that aren't official conditions, such as Bless, Hunter's Mark, Rage, Bardic Inspiration or a monster's lingering effect. Pick **Custom…** in the Add condition panel, or tap **New custom status…** in the Conditions tab. Give it a name and an optional one-line effect, like "+1d4 to attacks and saves." Custom statuses work like conditions: several targets at once, any way of ending, and tied to concentration. They show as teal tags and never pop up on a turn unless you give them a save or a turn reminder.
+- **On its turn** (in the Add condition panel) attaches a turn reminder to each target: damage with an optional save, or a note, at the start or end of its turn. The reminder is added with the condition or status and removed whenever it ends: by hand, by a save, when its time runs out, or when the caster's concentration ends. Example: Tasha's Caustic Brew is a custom status with 2d4 acid at the start of the target's turn, tied to the caster's concentration.
+- **Saved custom statuses** remember everything you set: effect, how it ends, the turn reminder, and whether it's a concentration spell. They appear as quick-tap buttons in every Conditions tab, most recent first. A status saved with only a name and effect adds in one tap. Anything more opens the panel filled in, with the caster set to whoever's turn it is, so you can check it before tapping Add. Tapping a status that's already on the combatant removes it.
 - **Reminders:** each reminder is a note, a save, damage or healing, and comes up at the start or end of this creature's turn. It can affect the creature itself, chosen **Others** (an engulfed or grappled target), or **Ask each time** (an aura). Damage can allow a save for half, for no damage, or to end the effect. Set a number of rounds to make it count down and remove itself, and tie it to someone's concentration if it should end with that.
 - **Details:** name, PC or monster, initiative, init bonus (also breaks ties), HP, saving throw bonuses (used when the app rolls a save), damage resistances, immunities and vulnerabilities, legendary actions and resistances, tie order, and Remove from combat.
 

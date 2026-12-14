@@ -629,11 +629,20 @@ function addCond(c, key, opts = {}) {
   return cd;
 }
 /* Custom statuses you've used are kept for quick reuse, most recent first. */
-function rememberCustom(name, effect) {
-  const nm = name.trim();
+function rememberCustom(t) {
+  const nm = String(t.name || '').trim();
   if (!nm) return;
-  state.customs = [{ name: nm, effect: (effect || '').trim() }].concat(state.customs.filter(x => x.name.toLowerCase() !== nm.toLowerCase())).slice(0, 16);
+  const entry = Object.assign({}, t, { name: nm, effect: String(t.effect || '').trim() });
+  state.customs = [entry].concat(state.customs.filter(x => x.name.toLowerCase() !== nm.toLowerCase())).slice(0, 16);
 }
+/* A saved status with nothing but a name and effect adds in one tap; anything more opens the panel filled in. */
+const isSimpleTemplate = x => !x.rider && (!x.ends || x.ends.type === 'manual') && !x.conc;
+const riderOf = (cid, condId) => {
+  for (const o of state.combatants) for (const f of o.fx) {
+    if (f.auto && (f.kind === 'damage' || f.kind === 'note' || f.kind === 'heal') && f.condLinks.some(l => l.cid === cid && l.condId === condId)) return f;
+  }
+  return null;
+};
 const findCustom = (c, name) => c.conds.find(cd => cd.key === 'custom' && (cd.name || '').toLowerCase() === name.toLowerCase());
 function unlinkCond(cid, condId) {
   for (const o of state.combatants) {
@@ -658,7 +667,7 @@ function endConcentration(c, reason) {
 function linkedEffects(id) {
   const out = [];
   for (const o of state.combatants) {
-    for (const cd of o.conds) if (cd.concBy === id) out.push({ t: 'cond', cid: o.id, id: cd.id, label: condLabel(cd) + ' on ' + o.name });
+    for (const cd of o.conds) if (cd.concBy === id) out.push({ t: 'cond', cid: o.id, id: cd.id, label: condLabel(cd) + ' on ' + o.name + (riderOf(o.id, cd.id) ? ', with its turn reminder' : '') });
     for (const f of o.fx) if (f.concBy === id && !f.auto) out.push({ t: 'fx', cid: o.id, id: f.id, label: 'Reminder: ' + fxSummary(f, o) });
   }
   return out;
@@ -668,20 +677,25 @@ function concentrationEnded(c, cd, reason) {
   if (links.length) pushCard({ type: 'concEnd', cid: c.id, name: c.name, spell: cd.spell || '', reason: reason || '', links });
 }
 function condEndsText(c, cd) {
-  const bits = [];
+  const bits = [], also = [];
   for (const o of state.combatants) {
     for (const f of o.fx) {
       if (!f.condLinks.some(l => l.cid === c.id && l.condId === cd.id)) continue;
-      if (f.kind === 'save') bits.push('ends on a ' + AB[f.save.ab] + ' save, DC ' + f.save.dc + ', at the ' + f.phase + ' of ' + (o.id === c.id ? 'its' : poss(o.name)) + ' turn');
+      const whose = o.id === c.id ? 'its' : poss(o.name);
+      if (f.kind === 'save') bits.push('ends on a ' + AB[f.save.ab] + ' save, DC ' + f.save.dc + ', at the ' + f.phase + ' of ' + whose + ' turn');
       else if (f.kind === 'expire') {
         if (f.rounds != null && f.rounds > 1) bits.push('ends in ' + f.rounds + ' rounds, at the ' + f.phase + ' of ' + poss(o.name) + ' turn');
-        else bits.push('ends at the ' + f.phase + ' of ' + (o.id === c.id ? 'its' : poss(o.name)) + ' next turn');
-      } else bits.push('ends with a reminder on ' + poss(o.name) + ' turn');
+        else bits.push('ends at the ' + f.phase + ' of ' + whose + ' next turn');
+      } else {
+        also.push(fxSummary(Object.assign({}, f, { text: f.kind === 'note' ? f.text : '' }), o) + ' at the ' + f.phase + ' of ' + whose + ' turn');
+        if (f.save && f.save.onPass === 'end') bits.push('ends when ' + (o.id === c.id ? 'it makes' : o.name + ' makes') + ' the ' + AB[f.save.ab] + ' save');
+      }
     }
   }
   if (cd.concBy) { const s = byId(cd.concBy); if (s) bits.push('ends if ' + s.name + ' stops concentrating'); }
-  if (!bits.length) return cd.key === 'concentrating' ? 'Ends if it takes damage and fails a Con save, or is incapacitated' : 'Lasts until removed';
-  return cap(bits.join('; '));
+  const ends = bits.length ? cap(bits.join('; ')) :
+    cd.key === 'concentrating' ? 'Ends if it takes damage and fails a Con save, or is incapacitated' : 'Lasts until removed';
+  return { ends, also: also.length ? 'Each turn: ' + also.join('; ') : '' };
 }
 
 /* ================= Damage & healing ================= */
@@ -822,6 +836,7 @@ function fireTurn(c, phase, log) {
     if (inc.length && !isOut(c) && !isDown(c)) items.push({ id: uid(), kind: 'info', text: c.name + ' is ' + joinNames(inc).toLowerCase() + ' and can’t take actions or reactions.' });
   }
   for (const f of c.fx.filter(x => x.phase === phase)) {
+    if (!c.fx.includes(f)) continue;
     const idx = c.fx.indexOf(f);
     if (f.skip > 0) { log.push({ t: 'fx', cid: c.id, fx: clone(f), idx }); f.skip -= 1; continue; }
     const summary = fxSummary(f, c);
@@ -843,6 +858,16 @@ function fireTurn(c, phase, log) {
         log.push({ t: 'cond', cid: o.id, cond: clone(cd), idx: ci });
         o.conds.splice(ci, 1);
         ended.push(condLabel(cd) + ' on ' + o.name);
+      }
+      const gone = new Set(f.condLinks.map(l => l.cid + '|' + l.condId));
+      for (const o2 of state.combatants) {
+        for (let i = o2.fx.length - 1; i >= 0; i--) {
+          const g = o2.fx[i];
+          if (g === f || !g.condLinks.some(l => gone.has(l.cid + '|' + l.condId))) continue;
+          log.push({ t: 'fx', cid: o2.id, fx: clone(g), idx: i });
+          g.condLinks = g.condLinks.filter(l => !gone.has(l.cid + '|' + l.condId));
+          if (g.auto && !g.condLinks.length) o2.fx.splice(i, 1);
+        }
       }
       if (ended.length) items.push({ id: uid(), kind: 'info', text: joinNames(ended) + (ended.length > 1 ? ' end.' : ' ends.') });
     }
@@ -1462,12 +1487,14 @@ function legBoxHTML(c) {
 }
 function condItemHTML(c, cd) {
   const cls = cd.key === 'concentrating' ? ' conc' : cd.key === 'custom' ? ' custom' : INCAP.has(cd.key) ? ' incap' : '';
+  const et = condEndsText(c, cd);
   let extra = '';
   if (cd.key === 'exhaustion') extra = stepperHTML('exh-' + cd.id, cd.level || 1, v => 'Level ' + v + (v >= 6 ? ' (death)' : ''));
   if (cd.key === 'concentrating') extra = '<input class="txt" data-spell="' + cd.id + '" value="' + esc(cd.spell || '') + '" placeholder="Spell (optional)" autocomplete="off" autocorrect="off" maxlength="40">';
   return '<div class="cond-item' + cls + '"><div class="ci-top"><div><div class="ci-name">' + esc(cd.key === 'custom' ? cd.name : COND[cd.key] ? COND[cd.key].l : cd.key) + '</div>' +
     (cd.key === 'custom' && cd.effect ? '<div class="ci-effect">' + esc(cd.effect) + '</div>' : '') +
-    '<div class="ci-ends">' + esc(condEndsText(c, cd)) + '</div></div>' +
+    (et.also ? '<div class="ci-effect">' + esc(et.also) + '</div>' : '') +
+    '<div class="ci-ends">' + esc(et.ends) + '</div></div>' +
     '<button type="button" class="mini" data-rmcond="' + cd.id + '">Remove</button></div>' + extra + '</div>';
 }
 function fxMineHTML(c) {
@@ -1475,7 +1502,8 @@ function fxMineHTML(c) {
   if (!mine.length) return '<p class="fx-none">No reminders on ' + esc(poss(c.name)) + ' turn yet.</p>';
   return '<p class="sub">On ' + esc(poss(c.name)) + ' turn</p>' + mine.map(f =>
     '<div class="fx-item"><span>' + esc(fxSummary(f, c)) + '<small>' + (f.phase === 'start' ? 'Start of turn' : 'End of turn') +
-    (f.rounds != null ? ', ' + f.rounds + ' left' : '') + (f.skip ? ', skips this turn' : '') + (f.concBy && byId(f.concBy) ? ', ends with ' + esc(poss(byId(f.concBy).name)) + ' concentration' : '') + '</small></span>' +
+    (f.rounds != null ? ', ' + f.rounds + ' left' : '') + (f.skip ? ', skips this turn' : '') + (f.concBy && byId(f.concBy) ? ', ends with ' + esc(poss(byId(f.concBy).name)) + ' concentration' : '') +
+    (f.auto && f.kind !== 'expire' && f.kind !== 'save' && f.condLinks.length ? ', goes with ' + esc(condLinksText(f, true)) : '') + '</small></span>' +
     '<button type="button" class="mini" data-rmfx="' + f.id + '">Remove</button></div>').join('');
 }
 function fxOthersHTML(c) {
@@ -1717,7 +1745,9 @@ function openEdit(id, tab = 'hp') {
         const x = state.customs[Number(chip.dataset.custom)];
         if (!x) return;
         const ex = findCustom(c, x.name);
-        if (ex) removeCond(c, ex.id); else addCond(c, 'custom', { name: x.name, effect: x.effect });
+        if (ex) removeCond(c, ex.id);
+        else if (isSimpleTemplate(x)) addCond(c, 'custom', { name: x.name, effect: x.effect });
+        else { openEffect({ targets: [c.id], back: c.id, template: x }); return; }
         commit(); paintConds();
       });
       el('condMore').addEventListener('click', () => openEffect({ targets: [c.id], back: c.id }));
@@ -1817,16 +1847,18 @@ function tieNeighbors(c) {
 }
 
 /* ================= Add condition (with duration, save, several targets) ================= */
-function openEffect({ targets = [], back = null, preset = null }) {
+function openEffect({ targets = [], back = null, preset = null, template = null }) {
   const cur = state.started ? state.turnId : null;
   let key = null, level = 1, ends = 'manual', ab = 'wis', savePhase = 'end', turnPhase = 'end';
+  let rider = 'none', rPhase = 'start', rAb = 'con';
   const picked = new Set(targets);
   const defWho = cur || targets[0] || '';
+  const numIn = 'class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off"';
   const body =
     '<h3 class="first">Condition or status</h3>' +
     '<div class="chips" id="xCond">' + CONDS.filter(cd => cd.k !== 'concentrating').map(cd =>
       '<button type="button" class="chip' + (INCAP.has(cd.k) ? ' incap' : '') + '" data-cond="' + cd.k + '">' + cd.l + '</button>').join('') +
-      '<button type="button" class="chip custom" data-cond="custom">Custom\u2026</button></div>' +
+      '<button type="button" class="chip custom" data-cond="custom">Custom…</button></div>' +
     '<div id="xCustomBox" hidden>' +
       (state.customs.length ? '<p class="sub gap">Used before</p><div class="chips flow" id="xSaved">' +
         state.customs.map((x, i) => '<button type="button" class="chip custom" data-saved="' + i + '">' + esc(x.name) + '</button>').join('') + '</div>' : '') +
@@ -1839,61 +1871,114 @@ function openEffect({ targets = [], back = null, preset = null }) {
     segHTML('xEnds', [['manual', 'Removed'], ['save', 'Save'], ['turn', 'A turn'], ['rounds', 'Rounds']], 'manual') +
     '<p class="hint first" id="xEndsManual">Stays until you remove it.</p>' +
     '<div id="xSaveBox" hidden>' + segHTML('xAb', ABILS, 'wis') +
-      '<div class="grid2"><label class="field">Save DC<input id="xDc" class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="e.g. 14"></label>' +
+      '<div class="grid2"><label class="field">Save DC<input id="xDc" ' + numIn + ' placeholder="e.g. 14"></label>' +
       '<div class="field"><span>Each target saves at its</span>' + segHTML('xSavePhase', [['end', 'Turn end'], ['start', 'Turn start']], 'end') + '</div></div>' +
-      '<p class="hint first">Each target gets its own save. A success removes the condition from that target.</p></div>' +
+      '<p class="hint first">Each target gets its own save. A success removes it from that target.</p></div>' +
     '<div id="xTurnBox" hidden><div class="grid2"><div class="field"><span>Ends at the</span>' + segHTML('xTurnPhase', [['end', 'End'], ['start', 'Start']], 'end') + '</div>' +
       '<label class="field">of whose next turn<select id="xTurnWho" class="txt">' + combatantOptions(defWho, '') + '</select></label></div>' +
       '<p class="hint first">For effects like Stunning Strike: “until the end of your next turn.”</p></div>' +
-    '<div id="xRoundsBox" hidden><div class="grid2"><label class="field">Rounds<input id="xRounds" class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="e.g. 10"></label>' +
+    '<div id="xRoundsBox" hidden><div class="grid2"><label class="field">Rounds<input id="xRounds" ' + numIn + ' placeholder="e.g. 10"></label>' +
       '<label class="field">Counted on whose turn<select id="xRoundsWho" class="txt">' + combatantOptions(defWho, '') + '</select></label></div>' +
       '<p class="hint first">It ends at the start of that creature’s turn once the rounds run out. One minute is 10 rounds.</p></div>' +
+    '<h3>On its turn</h3><p class="hint first" style="margin-bottom:10px">Optional. Each target also gets this turn reminder, and it goes away whenever the condition or status ends.</p>' +
+    segHTML('xRider', [['none', 'Nothing'], ['damage', 'Damage'], ['note', 'Note']], 'none') +
+    '<div id="xRiderBox" hidden>' +
+      '<input id="xRNote" class="txt" autocomplete="off" autocorrect="off" maxlength="80" placeholder="e.g. Can’t take reactions" style="margin-bottom:12px">' +
+      '<div class="grid2" id="xRDmg"><label class="field">Damage<input id="xRAmt" class="txt" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. 2d4"></label>' +
+        '<label class="field">Type<select id="xRType" class="txt">' + typeOptions('', 'Untyped') + '</select></label></div>' +
+      '<div class="field"><span>When</span>' + segHTML('xRPhase', [['start', 'Start of its turn'], ['end', 'End of its turn']], 'start') + '</div>' +
+      '<label class="check" id="xRSaveWrap"><input type="checkbox" id="xRSave"> Allows a saving throw against the damage</label>' +
+      '<div id="xRSaveBox" hidden>' + segHTML('xRAb', ABILS, 'con') +
+        '<div class="grid2"><label class="field">Save DC<input id="xRDc" ' + numIn + ' placeholder="e.g. 13"></label>' +
+        '<label class="field">On a success<select id="xRPass" class="txt"><option value="half">Half damage</option><option value="none">No damage</option><option value="end">No damage, and it ends</option></select></label></div></div>' +
+    '</div>' +
     '<h3>Concentration</h3>' +
+    '<p class="hint first" id="xTplConc" hidden style="margin-bottom:10px">Saved as a concentration effect. Pick who is concentrating on it.</p>' +
     '<label class="field">Ends if this creature stops concentrating<select id="xConc" class="txt">' + combatantOptions('', 'Not tied to concentration') + '</select></label>' +
     '<label class="field" id="xSpellWrap" hidden>Spell<input id="xSpell" class="txt" autocomplete="off" autocorrect="off" maxlength="40" placeholder="e.g. Hold Person"></label>' +
     '<p class="form-msg err" id="xMsg"></p>' +
-    '<button type="button" class="btn primary wide" id="xAdd">Add condition</button>';
+    '<button type="button" class="btn primary wide" id="xAdd">Add</button>';
 
   openSheet({
-    title: preset === 'custom' ? 'Add custom status' : 'Add condition', body,
+    title: preset === 'custom' || template ? 'Add custom status' : 'Add condition', body,
     mount(b) {
       const el = idd => $('#' + idd, b);
-      el('xCond').addEventListener('click', e => {
-        const chip = e.target.closest('[data-cond]');
-        if (!chip) return;
-        key = chip.dataset.cond;
-        $$('.chip', el('xCond')).forEach(x => x.classList.toggle('on', x === chip));
-        el('xLevelWrap').hidden = key !== 'exhaustion';
-        el('xCustomBox').hidden = key !== 'custom';
-      });
-      if (preset === 'custom') { key = 'custom'; b.querySelector('#xCond [data-cond=custom]').classList.add('on'); el('xCustomBox').hidden = false; }
-      const saved = el('xSaved');
-      if (saved) saved.addEventListener('click', e => {
-        const chip = e.target.closest('[data-saved]');
-        if (!chip) return;
-        const x = state.customs[Number(chip.dataset.saved)];
-        if (!x) return;
-        el('xName').value = x.name; el('xEffect').value = x.effect || '';
-        $$('.chip', saved).forEach(y => y.classList.toggle('on', y === chip));
-      });
+      const selectKey = k => {
+        key = k;
+        $$('.chip', el('xCond')).forEach(x => x.classList.toggle('on', x.dataset.cond === k));
+        el('xLevelWrap').hidden = k !== 'exhaustion';
+        el('xCustomBox').hidden = k !== 'custom';
+      };
+      el('xCond').addEventListener('click', e => { const chip = e.target.closest('[data-cond]'); if (chip) selectKey(chip.dataset.cond); });
       wireStepper(el('xLevel'), () => level, v => { level = v; }, 1, 6, v => 'Level ' + v);
       wireTargetChips(el('xTargets'), picked);
-      wireSeg(el('xEnds'), v => {
-        ends = v;
-        el('xEndsManual').hidden = v !== 'manual';
-        el('xSaveBox').hidden = v !== 'save';
-        el('xTurnBox').hidden = v !== 'turn';
-        el('xRoundsBox').hidden = v !== 'rounds';
-      });
+      const paintEnds = () => {
+        el('xEndsManual').hidden = ends !== 'manual';
+        el('xSaveBox').hidden = ends !== 'save';
+        el('xTurnBox').hidden = ends !== 'turn';
+        el('xRoundsBox').hidden = ends !== 'rounds';
+      };
+      wireSeg(el('xEnds'), v => { ends = v; paintEnds(); });
       wireSeg(el('xAb'), v => { ab = v; });
       wireSeg(el('xSavePhase'), v => { savePhase = v; });
       wireSeg(el('xTurnPhase'), v => { turnPhase = v; });
+      const paintRider = () => {
+        el('xRiderBox').hidden = rider === 'none';
+        el('xRNote').hidden = rider !== 'note';
+        el('xRDmg').hidden = rider !== 'damage';
+        el('xRSaveWrap').hidden = rider !== 'damage';
+        el('xRSaveBox').hidden = !(rider === 'damage' && el('xRSave').checked);
+      };
+      wireSeg(el('xRider'), v => { rider = v; paintRider(); });
+      wireSeg(el('xRPhase'), v => { rPhase = v; });
+      wireSeg(el('xRAb'), v => { rAb = v; });
+      el('xRSave').addEventListener('change', paintRider);
       const paintSpell = () => {
         const caster = byId(el('xConc').value);
         el('xSpellWrap').hidden = !caster;
         if (caster) { const cd = getCond(caster, 'concentrating'); el('xSpell').value = cd && cd.spell ? cd.spell : ''; }
       };
-      el('xConc').addEventListener('change', paintSpell);
+      el('xConc').addEventListener('change', () => { paintSpell(); el('xTplConc').hidden = true; });
+
+      /* Fill everything from a saved custom status */
+      const applyTemplate = x => {
+        el('xName').value = x.name; el('xEffect').value = x.effect || '';
+        const e = x.ends || { type: 'manual' };
+        ends = e.type; setSeg(el('xEnds'), ends);
+        if (ends === 'save') { ab = e.ab; setSeg(el('xAb'), ab); el('xDc').value = e.dc; savePhase = e.phase; setSeg(el('xSavePhase'), savePhase); }
+        if (ends === 'turn') { turnPhase = e.phase; setSeg(el('xTurnPhase'), turnPhase); }
+        if (ends === 'rounds') el('xRounds').value = e.rounds;
+        paintEnds();
+        const r = x.rider;
+        rider = r ? r.kind : 'none'; setSeg(el('xRider'), rider);
+        el('xRNote').value = ''; el('xRAmt').value = ''; el('xRType').value = ''; el('xRSave').checked = false; el('xRDc').value = '';
+        if (r) {
+          rPhase = r.phase; setSeg(el('xRPhase'), rPhase);
+          if (r.kind === 'note') el('xRNote').value = r.text;
+          else {
+            el('xRAmt').value = r.dmg.expr; el('xRType').value = r.dmg.type || '';
+            if (r.save) { el('xRSave').checked = true; rAb = r.save.ab; setSeg(el('xRAb'), rAb); el('xRDc').value = r.save.dc; el('xRPass').value = r.save.onPass; }
+          }
+        }
+        paintRider();
+        if (x.conc && cur) { el('xConc').value = cur; paintSpell(); if (!el('xSpell').value) el('xSpell').value = x.spell || x.name; el('xTplConc').hidden = true; }
+        else { el('xConc').value = ''; paintSpell(); el('xTplConc').hidden = !x.conc; }
+      };
+      if (preset === 'custom' || template) selectKey('custom');
+      if (template) applyTemplate(template);
+      const saved = el('xSaved');
+      if (saved) {
+        if (template) $$('.chip', saved).forEach(y => y.classList.toggle('on', state.customs[Number(y.dataset.saved)] === template));
+        saved.addEventListener('click', e => {
+          const chip = e.target.closest('[data-saved]');
+          if (!chip) return;
+          const x = state.customs[Number(chip.dataset.saved)];
+          if (!x) return;
+          applyTemplate(x);
+          $$('.chip', saved).forEach(y => y.classList.toggle('on', y === chip));
+        });
+      }
+
       el('xAdd').addEventListener('click', () => {
         const say = t => { el('xMsg').textContent = t; };
         if (!key) return say('Pick a condition, or Custom.');
@@ -1904,11 +1989,27 @@ function openEffect({ targets = [], back = null, preset = null }) {
         let dc = null, rounds = null;
         if (ends === 'save') { dc = num(el('xDc').value); if (dc === null) return say('Enter the save DC.'); }
         if (ends === 'rounds') { rounds = num(el('xRounds').value); if (!rounds || rounds < 1) return say('Enter how many rounds.'); }
+        let riderSpec = null;
+        if (rider === 'note') {
+          const t = el('xRNote').value.trim();
+          if (!t) return say('Type the turn reminder, or choose Nothing under On its turn.');
+          riderSpec = { kind: 'note', phase: rPhase, text: t };
+        } else if (rider === 'damage') {
+          const amt = el('xRAmt').value.trim();
+          if (!validExpr(amt)) return say('Damage should be a number or dice, like 2d4.');
+          riderSpec = { kind: 'damage', phase: rPhase, dmg: { expr: normExpr(amt), type: el('xRType').value }, save: null };
+          if (el('xRSave').checked) {
+            const rdc = num(el('xRDc').value);
+            if (rdc === null) return say('Enter the DC for the save against the damage.');
+            riderSpec.save = { ab: rAb, dc: rdc, onPass: el('xRPass').value };
+          }
+        }
+        const label = key === 'custom' ? cname : COND[key].l;
         const casterId = el('xConc').value || null;
+        const spell = casterId ? el('xSpell').value.trim() : '';
         const before = snap();
         if (casterId) {
           const caster = byId(casterId);
-          const spell = el('xSpell').value.trim();
           const cd = getCond(caster, 'concentrating');
           if (cd && spell && cd.spell && cd.spell.toLowerCase() !== spell.toLowerCase()) endConcentration(caster, 'started concentrating on ' + spell);
           addCond(caster, 'concentrating', { spell });
@@ -1918,9 +2019,15 @@ function openEffect({ targets = [], back = null, preset = null }) {
         for (const tid of ids) {
           const t = byId(tid);
           const cd = addCond(t, key, { level, concBy: casterId, name: cname, effect: ceffect });
-          links.push({ cid: tid, condId: cd.id });
+          const link = { cid: tid, condId: cd.id };
+          links.push(link);
           if (ends === 'save') {
-            t.fx.push(mkFx({ phase: savePhase, kind: 'save', text: '', save: { ab, dc, onPass: 'end' }, affects: 'self', condLinks: [{ cid: tid, condId: cd.id }], auto: true }));
+            t.fx.push(mkFx({ phase: savePhase, kind: 'save', text: '', save: { ab, dc, onPass: 'end' }, affects: 'self', condLinks: [Object.assign({}, link)], auto: true }));
+          }
+          if (riderSpec) {
+            t.fx.push(mkFx({ phase: riderSpec.phase, kind: riderSpec.kind, text: riderSpec.kind === 'note' ? riderSpec.text : label,
+              dmg: riderSpec.dmg ? clone(riderSpec.dmg) : null, save: riderSpec.save ? clone(riderSpec.save) : null,
+              affects: 'self', condLinks: [Object.assign({}, link)], auto: true }));
           }
         }
         if (ends === 'turn' || ends === 'rounds') {
@@ -1929,10 +2036,16 @@ function openEffect({ targets = [], back = null, preset = null }) {
           const skip = ends === 'turn' && state.started && state.turnId === who.id && phase === 'end' ? 1 : 0;
           who.fx.push(mkFx({ phase, kind: 'expire', rounds: ends === 'turn' ? 1 : rounds, skip, condLinks: links, auto: true }));
         }
-        if (key === 'custom') rememberCustom(cname, ceffect);
+        if (key === 'custom') {
+          const endsSpec = ends === 'save' ? { type: 'save', ab, dc, phase: savePhase } : ends === 'turn' ? { type: 'turn', phase: turnPhase } :
+            ends === 'rounds' ? { type: 'rounds', rounds } : { type: 'manual' };
+          rememberCustom({ name: cname, effect: ceffect, ends: endsSpec, conc: !!casterId, spell, rider: riderSpec });
+        }
         commit();
-        const names = joinNames(namesOf(ids));
-        toast((key === 'custom' ? cname : COND[key].l) + ' added to ' + names + '.', { undo: before });
+        let extra = '';
+        if (riderSpec) extra = ', plus ' + (riderSpec.kind === 'damage' ? riderSpec.dmg.expr + (riderSpec.dmg.type ? ' ' + riderSpec.dmg.type : '') + ' damage' : 'a reminder') +
+          ' at the ' + riderSpec.phase + ' of ' + (ids.length > 1 ? 'their turns' : 'its turn');
+        toast(label + ' added to ' + joinNames(namesOf(ids)) + extra + '.', { undo: before });
         if (back && byId(back)) openEdit(back, 'cond'); else closeSheet();
       });
     }
@@ -1983,11 +2096,13 @@ function openActResolve(cardId, itemId) {
       }));
       $('#rApply', b).addEventListener('click', () => {
         const say = t => { $('#rMsg', b).textContent = t; };
-        let amount = 0;
-        if (hasAmt) { amount = num($('#rAmt', b).value); if (amount === null || amount < 0) return say('Enter the total, or tap Roll.'); }
         const picks = cands.filter(o => ticked.has(o.id)).map(o => ({ id: o.id, outcome: outcome[o.id] || null }));
         if (!picks.length) return say('Tick at least one target.');
         if (hasSave) { const missing = picks.find(p => !p.outcome); if (missing) return say('Choose Passed or Failed for ' + byId(missing.id).name + '.'); }
+        // A total is only needed if someone actually takes damage or healing.
+        const needAmt = hasAmt && (f.kind === 'heal' || picks.some(p => !(f.save && p.outcome === 'pass' && f.save.onPass !== 'half')));
+        let amount = 0;
+        if (needAmt) { amount = num($('#rAmt', b).value); if (amount === null || amount < 0) return say('Enter the total, or tap Roll.'); }
         const before = snap();
         const { item: it } = findItem(cardId, itemId);
         if (!it) return closeSheet();
@@ -2204,7 +2319,7 @@ function openMenu() {
     '<p class="hint first">Tap any row to deal damage, heal, add conditions, or set up turn reminders.</p>' +
     '<p class="hint">Reminders pop up when you tap Next turn: end-of-turn ones for the creature finishing, then start-of-turn ones for the creature starting. Saves and damage there can be rolled in the app or entered from the table.</p>' +
     '<p class="hint">A reminder belongs to the creature whose turn sets it off, and can affect itself, other combatants, or whoever you choose each time. That covers things like an engulfing cube or a fire aura.</p>' +
-    '<p class="hint">Custom statuses (teal) track things that aren\u2019t official conditions, like Bless, Hunter\u2019s Mark or Rage. They work like conditions: several targets at once, a save or a duration, and tied to concentration. Names you use are saved for quick reuse.</p>' +
+    '<p class="hint">Custom statuses (teal) track things that aren\u2019t official conditions, like Bless, Hunter\u2019s Mark or Rage. They work like conditions: several targets at once, a save or a duration, and tied to concentration. Add an On its turn reminder, such as Caustic Brew\u2019s 2d4 acid at the start of its turn, and it is added and removed with the status. Saved statuses remember all of this; tap one to reuse it.</p>' +
     '<p class="hint">Concentrating creatures have a violet ring. Damage to them brings up a concentration check, and effects tied to their concentration can be removed in one tap when it ends.</p>' +
     '<p class="hint">Monsters at 0 HP are skipped. PCs at 0 HP still get a turn for death saves.</p>' +
     '<p class="hint">Back undoes the last Next turn, including reminder countdowns and conditions that ended. HP changes stay as they are.</p>' +
