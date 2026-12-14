@@ -121,6 +121,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .pill.note { background: transparent; border-style: dashed; border-color: #4a5369; }
 .pill.dim { background: transparent; border: 0; color: var(--mist); padding: 2px 6px 2px 0; }
 .pill.ds { background: #2a1d22; border-color: #5a3036; color: #ffcdc8; }
+.pill.custom { background: #16353a; border-color: #2f7a74; color: #c4f1ea; }
 .fxs { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--mist); min-width: 0; }
 .fxs span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fxs b { font-weight: 600; color: var(--faint); }
@@ -302,6 +303,8 @@ select.txt {
 .chip.incap.on { background: #4a2a2f; border-color: #8a4a50; color: #ffd2cd; }
 .chip.conc { color: #c9b6ff; border-color: #4b3f7a; }
 .chip.conc.on { background: #3b2f6b; border-color: var(--conc); color: #efe8ff; }
+.chip.custom { color: #9fe3d8; border-color: #2a5c58; }
+.chip.custom.on { background: #1d4a47; border-color: #3fa396; color: #e2fbf7; }
 .chip em { font-style: normal; font-weight: 700; margin-left: 5px; }
 .chip.res { background: #1d3540; border-color: #2d5363; color: #ade6f4; }
 .chip.imm { background: #333a4d; border-color: #7a84a0; color: #fff; }
@@ -311,6 +314,8 @@ select.txt {
 .cond-item { padding: 10px 12px; margin-bottom: 8px; border-radius: 12px; background: #202739; border: 1px solid var(--line); }
 .cond-item.incap { border-color: #6b3a3f; }
 .cond-item.conc { border-color: var(--conc); background: #241f3d; }
+.cond-item.custom { border-color: #2f7a74; background: #172b30; }
+.ci-effect { font-size: 14px; color: #c4f1ea; margin-top: 3px; }
 .ci-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ci-name { font: 600 17px/1.25 var(--serif); }
 .ci-ends { font-size: 13px; color: var(--mist); margin-top: 3px; }
@@ -462,7 +467,7 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function fresh() {
-  return { v: 2, combatants: [], round: 1, started: false, turnId: null, nextSeq: 1, history: [], wake: false, cards: [] };
+  return { v: 2, combatants: [], round: 1, started: false, turnId: null, nextSeq: 1, history: [], wake: false, cards: [], customs: [] };
 }
 function mkFx(o) {
   return Object.assign({ id: uid(), phase: 'start', kind: 'note', text: '', save: null, dmg: null, affects: 'self', targets: [], rounds: null, skip: 0, condLinks: [], auto: false, concBy: null }, o);
@@ -495,6 +500,7 @@ function normalize(s) {
   if (!Array.isArray(st.combatants)) st.combatants = [];
   if (!Array.isArray(st.history) || st.v !== 2) st.history = [];
   if (!Array.isArray(st.cards)) st.cards = [];
+  if (!Array.isArray(st.customs)) st.customs = [];
   st.combatants.forEach(normC);
   st.v = 2;
   return st;
@@ -542,6 +548,7 @@ const hasCond = (c, k) => c.conds.some(x => x.key === k);
 const getCond = (c, k) => c.conds.find(x => x.key === k);
 const isConc = c => hasCond(c, 'concentrating');
 function condLabel(cd) {
+  if (cd.key === 'custom') return cd.name || 'Custom';
   if (cd.key === 'exhaustion') return 'Exhaustion ' + (cd.level || 1);
   if (cd.key === 'concentrating') return cd.spell ? 'Concentrating: ' + cd.spell : 'Concentrating';
   return COND[cd.key] ? COND[cd.key].l : cd.key;
@@ -600,6 +607,14 @@ function pruneCards() {
 
 /* ================= Conditions & concentration ================= */
 function addCond(c, key, opts = {}) {
+  if (key === 'custom') {
+    const nm = String(opts.name || '').trim();
+    const dup = c.conds.find(x => x.key === 'custom' && (x.name || '').toLowerCase() === nm.toLowerCase());
+    if (dup) removeCond(c, dup.id, { quiet: true });
+    const cd = { id: uid(), key, name: nm, effect: String(opts.effect || '').trim(), concBy: opts.concBy || null };
+    c.conds.push(cd);
+    return cd;
+  }
   const old = getCond(c, key);
   if (old) {
     if (key === 'exhaustion') { if (opts.level) old.level = opts.level; return old; }
@@ -613,6 +628,13 @@ function addCond(c, key, opts = {}) {
   if (INCAP.has(key) && isConc(c)) endConcentration(c, 'became ' + COND[key].l.toLowerCase());
   return cd;
 }
+/* Custom statuses you've used are kept for quick reuse, most recent first. */
+function rememberCustom(name, effect) {
+  const nm = name.trim();
+  if (!nm) return;
+  state.customs = [{ name: nm, effect: (effect || '').trim() }].concat(state.customs.filter(x => x.name.toLowerCase() !== nm.toLowerCase())).slice(0, 16);
+}
+const findCustom = (c, name) => c.conds.find(cd => cd.key === 'custom' && (cd.name || '').toLowerCase() === name.toLowerCase());
 function unlinkCond(cid, condId) {
   for (const o of state.combatants) {
     o.fx = o.fx.filter(f => {
@@ -996,7 +1018,7 @@ const btnNext = $('#btnNext'), btnBack = $('#btnBack'), roundLabel = $('#roundLa
 
 function condPills(c) {
   const conds = [...c.conds].sort((a, b) => (b.key === 'concentrating') - (a.key === 'concentrating'));
-  return conds.map(cd => '<span class="pill' + (cd.key === 'concentrating' ? ' conc' : INCAP.has(cd.key) ? ' incap' : '') + '">' + esc(condLabel(cd)) + '</span>').join('');
+  return conds.map(cd => '<span class="pill' + (cd.key === 'concentrating' ? ' conc' : cd.key === 'custom' ? ' custom' : INCAP.has(cd.key) ? ' incap' : '') + '"' + (cd.effect ? ' title="' + esc(cd.effect) + '"' : '') + '>' + esc(condLabel(cd)) + '</span>').join('');
 }
 function rowHTML(c, curId, nextId) {
   const out = isOut(c), down = isDown(c);
@@ -1439,11 +1461,12 @@ function legBoxHTML(c) {
   return h;
 }
 function condItemHTML(c, cd) {
-  const cls = cd.key === 'concentrating' ? ' conc' : INCAP.has(cd.key) ? ' incap' : '';
+  const cls = cd.key === 'concentrating' ? ' conc' : cd.key === 'custom' ? ' custom' : INCAP.has(cd.key) ? ' incap' : '';
   let extra = '';
   if (cd.key === 'exhaustion') extra = stepperHTML('exh-' + cd.id, cd.level || 1, v => 'Level ' + v + (v >= 6 ? ' (death)' : ''));
   if (cd.key === 'concentrating') extra = '<input class="txt" data-spell="' + cd.id + '" value="' + esc(cd.spell || '') + '" placeholder="Spell (optional)" autocomplete="off" autocorrect="off" maxlength="40">';
-  return '<div class="cond-item' + cls + '"><div class="ci-top"><div><div class="ci-name">' + esc(COND[cd.key] ? COND[cd.key].l : cd.key) + '</div>' +
+  return '<div class="cond-item' + cls + '"><div class="ci-top"><div><div class="ci-name">' + esc(cd.key === 'custom' ? cd.name : COND[cd.key] ? COND[cd.key].l : cd.key) + '</div>' +
+    (cd.key === 'custom' && cd.effect ? '<div class="ci-effect">' + esc(cd.effect) + '</div>' : '') +
     '<div class="ci-ends">' + esc(condEndsText(c, cd)) + '</div></div>' +
     '<button type="button" class="mini" data-rmcond="' + cd.id + '">Remove</button></div>' + extra + '</div>';
 }
@@ -1577,6 +1600,7 @@ function openEdit(id, tab = 'hp') {
       '<div id="condActive"></div>' +
       '<p class="sub" id="condQuickLabel">Tap to add or remove</p>' +
       '<div class="chips" id="condChips"></div>' +
+      '<p class="sub gap">Custom statuses, like Bless or Hunter\u2019s Mark</p><div class="chips flow" id="customChips"></div>' +
       '<button type="button" class="btn secondary wide gap" id="condMore">Add with a save or duration, or to several</button>' +
       '<label class="field gap">Note<input id="eNote" class="txt" value="' + esc(c.note) + '" placeholder="Anything else, e.g. Hexed" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60"></label>' +
       rulesHTML()) +
@@ -1660,6 +1684,8 @@ function openEdit(id, tab = 'hp') {
         el('condQuickLabel').textContent = active.length ? 'Tap to add or remove' : 'No conditions. Tap to add one.';
         el('condChips').innerHTML = CONDS.map(cd => '<button type="button" class="chip' + (cd.k === 'concentrating' ? ' conc' : INCAP.has(cd.k) ? ' incap' : '') +
           (hasCond(c, cd.k) ? ' on' : '') + '" data-cond="' + cd.k + '">' + cd.l + '</button>').join('');
+        el('customChips').innerHTML = state.customs.map((x, i) => '<button type="button" class="chip custom' + (findCustom(c, x.name) ? ' on' : '') +
+          '" data-custom="' + i + '">' + esc(x.name) + '</button>').join('') + '<button type="button" class="chip" id="customNew">New custom status\u2026</button>';
         paintHp();
       };
       paintConds();
@@ -1683,6 +1709,16 @@ function openEdit(id, tab = 'hp') {
         if (!sp) return;
         const cd = c.conds.find(x => x.id === sp);
         if (cd) { cd.spell = e.target.value.trim(); commit(); }
+      });
+      el('customChips').addEventListener('click', e => {
+        if (e.target.closest('#customNew')) { openEffect({ targets: [c.id], back: c.id, preset: 'custom' }); return; }
+        const chip = e.target.closest('[data-custom]');
+        if (!chip) return;
+        const x = state.customs[Number(chip.dataset.custom)];
+        if (!x) return;
+        const ex = findCustom(c, x.name);
+        if (ex) removeCond(c, ex.id); else addCond(c, 'custom', { name: x.name, effect: x.effect });
+        commit(); paintConds();
       });
       el('condMore').addEventListener('click', () => openEffect({ targets: [c.id], back: c.id }));
       el('eNote').addEventListener('input', e => { c.note = e.target.value.trim(); commit(); });
@@ -1781,15 +1817,22 @@ function tieNeighbors(c) {
 }
 
 /* ================= Add condition (with duration, save, several targets) ================= */
-function openEffect({ targets = [], back = null }) {
+function openEffect({ targets = [], back = null, preset = null }) {
   const cur = state.started ? state.turnId : null;
   let key = null, level = 1, ends = 'manual', ab = 'wis', savePhase = 'end', turnPhase = 'end';
   const picked = new Set(targets);
   const defWho = cur || targets[0] || '';
   const body =
-    '<h3 class="first">Condition</h3>' +
+    '<h3 class="first">Condition or status</h3>' +
     '<div class="chips" id="xCond">' + CONDS.filter(cd => cd.k !== 'concentrating').map(cd =>
-      '<button type="button" class="chip' + (INCAP.has(cd.k) ? ' incap' : '') + '" data-cond="' + cd.k + '">' + cd.l + '</button>').join('') + '</div>' +
+      '<button type="button" class="chip' + (INCAP.has(cd.k) ? ' incap' : '') + '" data-cond="' + cd.k + '">' + cd.l + '</button>').join('') +
+      '<button type="button" class="chip custom" data-cond="custom">Custom\u2026</button></div>' +
+    '<div id="xCustomBox" hidden>' +
+      (state.customs.length ? '<p class="sub gap">Used before</p><div class="chips flow" id="xSaved">' +
+        state.customs.map((x, i) => '<button type="button" class="chip custom" data-saved="' + i + '">' + esc(x.name) + '</button>').join('') + '</div>' : '') +
+      '<label class="field gap">Name<input id="xName" class="txt" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="30" placeholder="e.g. Bless"></label>' +
+      '<label class="field">Effect (optional)<input id="xEffect" class="txt" autocomplete="off" autocorrect="off" maxlength="60" placeholder="e.g. +1d4 to attacks and saves"></label>' +
+    '</div>' +
     '<div class="field gap" id="xLevelWrap" hidden><span>Exhaustion level</span>' + stepperHTML('xLevel', 1, v => 'Level ' + v) + '</div>' +
     '<h3>Who gets it</h3>' + targetChips('xTargets', picked) +
     '<h3>How it ends</h3>' +
@@ -1812,7 +1855,7 @@ function openEffect({ targets = [], back = null }) {
     '<button type="button" class="btn primary wide" id="xAdd">Add condition</button>';
 
   openSheet({
-    title: 'Add condition', body,
+    title: preset === 'custom' ? 'Add custom status' : 'Add condition', body,
     mount(b) {
       const el = idd => $('#' + idd, b);
       el('xCond').addEventListener('click', e => {
@@ -1821,6 +1864,17 @@ function openEffect({ targets = [], back = null }) {
         key = chip.dataset.cond;
         $$('.chip', el('xCond')).forEach(x => x.classList.toggle('on', x === chip));
         el('xLevelWrap').hidden = key !== 'exhaustion';
+        el('xCustomBox').hidden = key !== 'custom';
+      });
+      if (preset === 'custom') { key = 'custom'; b.querySelector('#xCond [data-cond=custom]').classList.add('on'); el('xCustomBox').hidden = false; }
+      const saved = el('xSaved');
+      if (saved) saved.addEventListener('click', e => {
+        const chip = e.target.closest('[data-saved]');
+        if (!chip) return;
+        const x = state.customs[Number(chip.dataset.saved)];
+        if (!x) return;
+        el('xName').value = x.name; el('xEffect').value = x.effect || '';
+        $$('.chip', saved).forEach(y => y.classList.toggle('on', y === chip));
       });
       wireStepper(el('xLevel'), () => level, v => { level = v; }, 1, 6, v => 'Level ' + v);
       wireTargetChips(el('xTargets'), picked);
@@ -1842,7 +1896,10 @@ function openEffect({ targets = [], back = null }) {
       el('xConc').addEventListener('change', paintSpell);
       el('xAdd').addEventListener('click', () => {
         const say = t => { el('xMsg').textContent = t; };
-        if (!key) return say('Pick a condition.');
+        if (!key) return say('Pick a condition, or Custom.');
+        const cname = key === 'custom' ? el('xName').value.trim() : '';
+        const ceffect = key === 'custom' ? el('xEffect').value.trim() : '';
+        if (key === 'custom' && !cname) return say('Name the status, for example Bless.');
         if (!picked.size) return say('Pick at least one combatant under Who gets it.');
         let dc = null, rounds = null;
         if (ends === 'save') { dc = num(el('xDc').value); if (dc === null) return say('Enter the save DC.'); }
@@ -1860,7 +1917,7 @@ function openEffect({ targets = [], back = null }) {
         const ids = sorted().map(o => o.id).filter(id => picked.has(id));
         for (const tid of ids) {
           const t = byId(tid);
-          const cd = addCond(t, key, { level, concBy: casterId });
+          const cd = addCond(t, key, { level, concBy: casterId, name: cname, effect: ceffect });
           links.push({ cid: tid, condId: cd.id });
           if (ends === 'save') {
             t.fx.push(mkFx({ phase: savePhase, kind: 'save', text: '', save: { ab, dc, onPass: 'end' }, affects: 'self', condLinks: [{ cid: tid, condId: cd.id }], auto: true }));
@@ -1872,9 +1929,10 @@ function openEffect({ targets = [], back = null }) {
           const skip = ends === 'turn' && state.started && state.turnId === who.id && phase === 'end' ? 1 : 0;
           who.fx.push(mkFx({ phase, kind: 'expire', rounds: ends === 'turn' ? 1 : rounds, skip, condLinks: links, auto: true }));
         }
+        if (key === 'custom') rememberCustom(cname, ceffect);
         commit();
         const names = joinNames(namesOf(ids));
-        toast(COND[key].l + ' added to ' + names + '.', { undo: before });
+        toast((key === 'custom' ? cname : COND[key].l) + ' added to ' + names + '.', { undo: before });
         if (back && byId(back)) openEdit(back, 'cond'); else closeSheet();
       });
     }
@@ -2136,15 +2194,17 @@ document.addEventListener('pointerdown', acquireWake, { passive: true });
 function openMenu() {
   const body =
     '<button type="button" class="menu-item" id="mInit">Enter initiative</button>' +
-    '<button type="button" class="menu-item" id="mCond">Add a condition to several combatants</button>' +
+    '<button type="button" class="menu-item" id="mCond">Add a condition or status to several</button>' +
     '<button type="button" class="menu-item" id="mNew">New encounter</button>' +
-    '<p class="hint">Removes the monsters and resets the round. PCs keep their HP, notes and exhaustion, and stay unconscious if they’re at 0 HP. Their initiative, reminders and other conditions are cleared.</p>' +
+    '<p class="hint">Removes the monsters and resets the round. PCs keep their HP, notes and exhaustion, and stay unconscious if they’re at 0 HP. Their initiative, reminders, and other conditions and statuses are cleared.</p>' +
     (canWake ? '<label class="menu-item"><span>Keep screen awake</span><input type="checkbox" class="switch" id="mWake"' + (state.wake ? ' checked' : '') + '></label>' : '') +
+    (state.customs.length ? '<button type="button" class="menu-item" id="mForget">Forget saved custom statuses</button>' : '') +
     '<button type="button" class="menu-item danger" id="mClear">Clear everything</button>' +
     '<h3>Tips</h3>' +
     '<p class="hint first">Tap any row to deal damage, heal, add conditions, or set up turn reminders.</p>' +
     '<p class="hint">Reminders pop up when you tap Next turn: end-of-turn ones for the creature finishing, then start-of-turn ones for the creature starting. Saves and damage there can be rolled in the app or entered from the table.</p>' +
     '<p class="hint">A reminder belongs to the creature whose turn sets it off, and can affect itself, other combatants, or whoever you choose each time. That covers things like an engulfing cube or a fire aura.</p>' +
+    '<p class="hint">Custom statuses (teal) track things that aren\u2019t official conditions, like Bless, Hunter\u2019s Mark or Rage. They work like conditions: several targets at once, a save or a duration, and tied to concentration. Names you use are saved for quick reuse.</p>' +
     '<p class="hint">Concentrating creatures have a violet ring. Damage to them brings up a concentration check, and effects tied to their concentration can be removed in one tap when it ends.</p>' +
     '<p class="hint">Monsters at 0 HP are skipped. PCs at 0 HP still get a turn for death saves.</p>' +
     '<p class="hint">Back undoes the last Next turn, including reminder countdowns and conditions that ended. HP changes stay as they are.</p>' +
@@ -2169,9 +2229,16 @@ function openMenu() {
       });
       armConfirm($('#mClear', b), 'Tap again to clear everything', () => {
         const before = snap();
-        state = Object.assign(fresh(), { wake: state.wake });
+        state = Object.assign(fresh(), { wake: state.wake, customs: state.customs });
         commit(); closeSheet();
         toast('Cleared everything.', { undo: before });
+      });
+      const forget = $('#mForget', b);
+      if (forget) armConfirm(forget, 'Tap again to forget them', () => {
+        const before = snap();
+        state.customs = [];
+        commit(); closeSheet();
+        toast('Saved custom statuses forgotten. Statuses already on combatants stay.', { undo: before });
       });
       const wake = $('#mWake', b);
       if (wake) wake.addEventListener('change', async () => {

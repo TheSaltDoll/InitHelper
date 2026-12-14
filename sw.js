@@ -1,7 +1,7 @@
 // Offline support. Network first, so a new version you push to GitHub
 // shows up the next time the app opens online; the cached copy is only
 // used when there's no connection.
-const CACHE = 'initiative-helper-v2';
+const CACHE = 'initiative-helper-v3';
 const ASSETS = [
   './',
   './index.html',

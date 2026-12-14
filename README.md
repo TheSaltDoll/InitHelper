@@ -28,7 +28,7 @@ Data is saved on the phone as you go. Safari and the home-screen app keep separa
 
 ## Updating
 
-Upload the changed files to GitHub, replacing the old ones, then open the app once while online and it loads the newest version. Data saved by an earlier version carries over. If you change `sw.js`, also change the `CACHE` name in it, for example `initiative-helper-v3`.
+Upload the changed files to GitHub, replacing the old ones, then open the app once while online and it loads the newest version. Data saved by an earlier version carries over. If you change `sw.js`, also change the `CACHE` name in it, for example `initiative-helper-v4`.
 
 ## How it works
 
@@ -46,6 +46,7 @@ Upload the changed files to GitHub, replacing the old ones, then open the app on
   - tie it to a caster's concentration.
 
   The Conditions tab also has the free-text note and a short rules summary for every condition.
+- **Custom statuses** track effects that aren't official conditions, such as Bless, Hunter's Mark, Rage, Bardic Inspiration or a monster's lingering effect. Pick **Custom…** in the Add condition panel, or tap **New custom status…** in the Conditions tab. Give it a name and an optional one-line effect, like "+1d4 to attacks and saves." Custom statuses work like conditions: several targets at once, any way of ending, and tied to concentration. They show as teal tags and never pop up on a turn unless you give them a save. Names you use are saved as quick-tap chips in every Conditions tab, most recent first.
 - **Reminders:** each reminder is a note, a save, damage or healing, and comes up at the start or end of this creature's turn. It can affect the creature itself, chosen **Others** (an engulfed or grappled target), or **Ask each time** (an aura). Damage can allow a save for half, for no damage, or to end the effect. Set a number of rounds to make it count down and remove itself, and tie it to someone's concentration if it should end with that.
 - **Details:** name, PC or monster, initiative, init bonus (also breaks ties), HP, saving throw bonuses (used when the app rolls a save), damage resistances, immunities and vulnerabilities, legendary actions and resistances, tie order, and Remove from combat.
 
@@ -68,7 +69,8 @@ Upload the changed files to GitHub, replacing the old ones, then open the app on
 
 ### Menu (⋯)
 - **Add a condition to several combatants**.
-- **New encounter** clears the monsters and keeps PCs' HP, notes and exhaustion.
+- **New encounter** clears the monsters and keeps PCs' HP, notes and exhaustion. Saved custom status names stay available.
+- **Forget saved custom statuses** empties the quick-tap list. Statuses already on combatants stay.
 - **Clear everything**.
 - **Keep screen awake**, shown only if the phone supports it.
 
