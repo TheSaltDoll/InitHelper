@@ -28,19 +28,51 @@ Data is saved on the phone as you go. Safari and the home-screen app keep separa
 
 ## Updating
 
-After you upload a changed file to GitHub, open the app once while online. It loads the newest version. If you change `sw.js`, also change the `CACHE` name in it, for example `initiative-helper-v2`.
+Upload the changed files to GitHub, replacing the old ones, then open the app once while online and it loads the newest version. Data saved by an earlier version carries over. If you change `sw.js`, also change the `CACHE` name in it, for example `initiative-helper-v3`.
 
 ## How it works
 
-- **Add (+)** adds PCs and monsters. For monsters, enter a count to add Goblin 1, Goblin 2 and so on. Max HP can be dice like `2d8+2`, rolled separately for each one. Leave initiative blank to roll it. A group shares one roll unless you tick the box to roll each separately.
-- **Initiative** lets you enter everyone's initiative on one screen, or roll for the monsters.
-- **Start combat / Next turn** moves the highlight down the order from highest to lowest and wraps to the top, adding one to the round each time.
-- **Back** undoes the last Next turn, including reminder countdowns. HP changes stay as they are.
-- **Tap a row** to open its panel:
-  - Use the keypad and **Damage**, **Heal** or **Temp HP**. Temporary HP absorbs damage first. Heal stops at max HP. Each change shows an Undo button for a few seconds.
-  - **Note** is for a short condition, like Prone.
-  - **Turn reminders** fire at the start or end of that combatant's turn. Remove them when they're done. If you set a number of rounds, the reminder counts down each time it comes up and removes itself at 0.
-  - **Details** has name, PC or monster, initiative, init bonus (also used to break ties) and HP. If two combatants are fully tied, buttons appear to choose who acts first.
-- Monsters at 0 HP are greyed out and skipped. PCs at 0 HP still get their turn for death saves. The app also reminds you about failed death saves from damage at 0 HP and about instant death from massive damage.
-- **Menu (⋯)** has New encounter, which keeps the PCs and their HP and notes and clears the monsters, plus Clear everything and Keep screen awake (shown only if the phone supports it).
-- For lair actions, add a combatant named "Lair" with initiative 20 and a low init bonus so it loses ties.
+### Turn order
+- **Add (+)** adds PCs and monsters. For monsters, enter a count to add Goblin 1, Goblin 2 and so on. Max HP can be a number or dice like `2d8+2`, rolled separately for each one. Leave initiative blank to roll it. A group shares one roll unless you tick the box to roll each separately.
+- **Initiative** lets you type everyone's initiative on one screen or roll for the monsters.
+- **Start combat / Next turn** moves the highlight down the order and wraps to the top, adding one to the round each time.
+- **Back** undoes the last Next turn, including reminder countdowns and conditions that ended. HP changes stay as they are.
+
+### A combatant's panel (tap a row)
+- **HP:** use the keypad with **Damage**, **Heal** or **Temp HP**. Pick a damage type to apply resistances automatically. Temporary HP absorbs damage first, and every change shows an Undo button for a few seconds. **Reaction used** clears itself at the start of the creature's turn. Legendary action and resistance counters appear here once they're set under Details.
+- **Conditions:** tap any of the 15 conditions, or Concentrating, to add or remove it. Exhaustion has a level from 1 to 6, and Concentrating can name the spell. **Add with a save or duration, or to several** lets you:
+  - give one condition to several combatants at once;
+  - choose how it ends: removed by hand, a save at the end or start of each target's turn, at the end or start of a chosen creature's next turn, or after a number of rounds;
+  - tie it to a caster's concentration.
+
+  The Conditions tab also has the free-text note and a short rules summary for every condition.
+- **Reminders:** each reminder is a note, a save, damage or healing, and comes up at the start or end of this creature's turn. It can affect the creature itself, chosen **Others** (an engulfed or grappled target), or **Ask each time** (an aura). Damage can allow a save for half, for no damage, or to end the effect. Set a number of rounds to make it count down and remove itself, and tie it to someone's concentration if it should end with that.
+- **Details:** name, PC or monster, initiative, init bonus (also breaks ties), HP, saving throw bonuses (used when the app rolls a save), damage resistances, immunities and vulnerabilities, legendary actions and resistances, tie order, and Remove from combat.
+
+### Popups when you tap Next turn
+- End-of-turn reminders for the creature finishing, then start-of-turn reminders for the creature starting.
+- Saves have **Passed** and **Failed** buttons. Damage, healing and group saves open a panel where you tap **Roll**, or type what you rolled at the table. Every in-app roll can be replaced with a typed number.
+- A creature that is paralyzed, stunned or otherwise incapacitated is flagged at the start of its turn.
+
+### Concentration
+- Concentrating creatures have a violet ring and tag.
+- Damage to a concentrating creature brings up a check at DC 10 or half the damage, whichever is higher, which you can roll or enter.
+- Concentration ends on a failed check, at 0 HP, or when the creature becomes incapacitated, paralyzed, petrified, stunned or unconscious. The app then offers to remove every condition and reminder tied to it.
+
+### Dropping to 0 HP
+- Monsters at 0 HP are greyed out and skipped.
+- PCs at 0 HP become unconscious and prone, and get a death save at the start of their turn. Tap Success or Failure, or roll or enter the d20: a 1 counts as two failures, and a 20 brings them back with 1 HP.
+- Damage at 0 HP adds a failure, with a button to add a second for a crit.
+- Massive damage causes instant death.
+- Healing wakes a PC up but leaves them prone.
+
+### Menu (⋯)
+- **Add a condition to several combatants**.
+- **New encounter** clears the monsters and keeps PCs' HP, notes and exhaustion.
+- **Clear everything**.
+- **Keep screen awake**, shown only if the phone supports it.
+
+### Lair actions
+Add a combatant named "Lair" with initiative 20 and a low init bonus so it loses ties.
+
+Condition summaries are paraphrased from the System Reference Document 5.1, available under the Creative Commons Attribution 4.0 license.

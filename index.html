@@ -20,6 +20,7 @@
   --raised: #2a3245;
   --line: #2f374a;
   --well: #11151f;
+  --sheet: #1b2131;
   --moon: #e6e9f0;
   --mist: #98a1b6;
   --faint: #6a7389;
@@ -32,6 +33,7 @@
   --ward: #7cc8dc;
   --rust: #b8664b;
   --pc: #8fa3d6;
+  --conc: #8b6fe0;
   --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
   --round: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -45,10 +47,8 @@
 [hidden] { display: none !important; }
 html { background: var(--night); -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0;
-  min-height: 100dvh;
-  background: var(--night);
-  color: var(--moon);
+  margin: 0; min-height: 100dvh;
+  background: var(--night); color: var(--moon);
   font: 16px/1.35 var(--sans);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
@@ -60,8 +60,8 @@ button {
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 button:disabled { cursor: default; }
-input { font: inherit; color: var(--moon); margin: 0; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--candle); outline-offset: 2px; }
+input, select { font: inherit; color: var(--moon); margin: 0; }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--candle); outline-offset: 2px; }
 
 /* ---------- Header ---------- */
 .top {
@@ -77,11 +77,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--candle); ou
 .round .r-num { font-size: 36px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
 .round.setup .r-word { font-size: 22px; color: var(--moon); line-height: 36px; }
 .top-actions { display: flex; gap: 8px; flex: none; }
-.tbtn {
-  height: 40px; padding: 0 14px; border-radius: 10px;
-  background: var(--stone); border: 1px solid var(--line);
-  font-size: 15px; font-weight: 600;
-}
+.tbtn { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--stone); border: 1px solid var(--line); font-size: 15px; font-weight: 600; }
 .tbtn:active { background: var(--raised); }
 .tbtn.icon { width: 44px; padding: 0; font-size: 22px; line-height: 1; }
 
@@ -104,19 +100,27 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--candle); ou
 }
 .row.pc .init { border-color: var(--pc); }
 .row.no-init .init { color: var(--faint); border-style: dashed; }
+.row.conc .init { box-shadow: 0 0 0 3px var(--night), 0 0 0 5px var(--conc); }
 .who { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .nameline { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .name { font: 600 19px/1.2 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .tag { font-size: 13px; flex: none; }
 .tag.upnext { color: #c9a25a; }
 .tag.down { color: var(--blood); font-weight: 600; }
+.tag.stable { color: var(--moss); font-weight: 600; }
 .tag.out { color: var(--mist); }
-.note {
-  align-self: flex-start; max-width: 100%;
-  font-size: 14px; padding: 1px 8px; border-radius: 6px;
+.tags { display: flex; flex-wrap: wrap; gap: 4px 5px; min-width: 0; }
+.pill {
+  max-width: 100%; padding: 1px 7px; border-radius: 6px;
+  font-size: 13px; line-height: 1.35;
   background: #252c3d; border: 1px solid #3a4359; color: #dde3f0;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.pill.incap { background: #3a2226; border-color: #6b3a3f; color: #ffcdc8; }
+.pill.conc { background: #2e2650; border-color: var(--conc); color: #ddd2ff; font-weight: 600; }
+.pill.note { background: transparent; border-style: dashed; border-color: #4a5369; }
+.pill.dim { background: transparent; border: 0; color: var(--mist); padding: 2px 6px 2px 0; }
+.pill.ds { background: #2a1d22; border-color: #5a3036; color: #ffcdc8; }
 .fxs { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--mist); min-width: 0; }
 .fxs span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fxs b { font-weight: 600; color: var(--faint); }
@@ -141,13 +145,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--candle); ou
   box-shadow: inset 4px 0 0 var(--candle);
 }
 .row.current .init { background: var(--candle); border-color: var(--candle); color: var(--candle-ink); box-shadow: 0 0 20px rgba(242, 179, 61, .5); }
+.row.current.conc .init { box-shadow: 0 0 0 3px var(--stone), 0 0 0 5px var(--conc), 0 0 22px rgba(242, 179, 61, .45); }
 .row.current .name { color: var(--candle-text); }
 
 .empty { padding: 56px 28px; text-align: center; color: var(--mist); }
 .empty-title { font: 600 24px/1.25 var(--serif); color: var(--moon); margin: 0 0 8px; }
 .empty p { margin: 0 auto 22px; max-width: 30ch; line-height: 1.45; }
 
-/* ---------- Dock: reminders, toast, turn buttons ---------- */
+/* ---------- Dock: turn popups, toast, turn buttons ---------- */
 .dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
   display: flex; flex-direction: column; gap: 8px;
@@ -157,10 +162,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--candle); ou
 }
 .dock > * { pointer-events: auto; }
 .turnbar { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; }
-.back {
-  height: 62px; border-radius: 14px; background: var(--stone); border: 1px solid var(--line);
-  font-weight: 600; font-size: 17px;
-}
+.back { height: 62px; border-radius: 14px; background: var(--stone); border: 1px solid var(--line); font-weight: 600; font-size: 17px; }
 .back:active { background: var(--raised); }
 .back:disabled { opacity: .35; }
 .next {
@@ -175,21 +177,35 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--candle); ou
 .next:disabled { background: var(--stone); color: var(--mist); box-shadow: none; border: 1px solid var(--line); }
 
 .banner {
-  display: flex; flex-direction: column; gap: 10px;
-  max-height: 44dvh; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 8px;
+  max-height: 52dvh; padding: 4px 14px 12px;
   background: #202739; border: 1px solid #3b4560; border-radius: 16px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
 }
-.banner-scroll { overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; }
-.b-title { font: 600 15px/1.3 var(--serif); color: var(--mist); margin-bottom: 2px; }
-.b-group.start .b-title { color: var(--candle-text); }
-.b-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #2f3850; }
-.b-text { font-size: 16px; min-width: 0; overflow-wrap: anywhere; }
-.b-text em { font-style: normal; font-size: 14px; color: var(--mist); margin-left: 4px; white-space: nowrap; }
-.b-item.expired .b-text { color: var(--mist); }
-.b-item.expired .b-text em { color: var(--candle-text); }
-.b-del { flex: none; height: 34px; padding: 0 12px; border-radius: 9px; background: #2c3447; font-size: 14px; color: #f1b3ad; }
-.b-ok { height: 44px; border-radius: 11px; background: #2c3447; font-weight: 600; }
+.banner-scroll { overflow: auto; overscroll-behavior: contain; }
+.card { padding: 10px 0; border-top: 1px solid #333c53; }
+.card:first-child { border-top: 0; }
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.card-title { font: 600 15px/1.3 var(--serif); color: var(--mist); padding-top: 6px; }
+.card.start .card-title { color: var(--candle-text); }
+.card.conc .card-title { color: #ddd2ff; }
+.card.alert .card-title { color: #ffcdc8; }
+.card-x { flex: none; width: 34px; height: 34px; border-radius: 9px; color: var(--mist); font-size: 22px; line-height: 1; }
+.card-x:active { background: #2c3447; }
+.c-item { padding: 7px 0; }
+.c-item + .c-item { border-top: 1px solid #2c3449; }
+.c-text { font-size: 16px; overflow-wrap: anywhere; }
+.c-text em { font-style: normal; font-size: 14px; color: var(--mist); margin-left: 4px; white-space: nowrap; }
+.c-item.info .c-text { font-size: 15px; color: #c9d0df; }
+.c-done { margin-top: 3px; font-size: 14px; color: var(--moss); }
+.c-list { margin: 6px 0 0; padding-left: 18px; font-size: 14px; color: #c9d0df; }
+.c-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.c-btn { height: 36px; padding: 0 12px; border-radius: 9px; background: #2c3447; font-size: 14px; font-weight: 600; }
+.c-btn:active { background: #39435b; }
+.c-btn.pass { color: #93e3b7; }
+.c-btn.fail { color: #f6aba3; }
+.c-btn.go { background: var(--moon); color: var(--night); }
+.b-ok { flex: none; height: 44px; border-radius: 11px; background: #2c3447; font-weight: 600; }
 
 .toast {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -206,7 +222,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--candle); ou
   position: fixed; left: 0; right: 0; bottom: var(--kb); z-index: 31;
   display: flex; flex-direction: column;
   max-height: calc(var(--vvh) - var(--safe-t) - 12px);
-  background: #1b2131; border-top: 1px solid #39425a; border-radius: 18px 18px 0 0;
+  background: var(--sheet); border-top: 1px solid #39425a; border-radius: 18px 18px 0 0;
   box-shadow: 0 -10px 40px rgba(0, 0, 0, .5);
   transform: translateY(100%); transition: transform .28s cubic-bezier(.2, .8, .2, 1);
 }
@@ -219,7 +235,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--candle); ou
   overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   padding: 4px 16px max(18px, calc(var(--safe-b) + 14px - var(--kb)));
 }
-.sheet h3 { margin: 26px 0 10px; font: 600 18px/1.3 var(--serif); }
+.sheet h3 { margin: 24px 0 10px; font: 600 18px/1.3 var(--serif); }
+.sheet h3.first { margin-top: 6px; }
 .field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; font-size: 14px; color: var(--mist); min-width: 0; }
 .txt {
   width: 100%; height: 46px; padding: 0 12px;
@@ -228,33 +245,82 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--candle); ou
   -webkit-appearance: none; appearance: none;
 }
 .txt::placeholder { color: #5b6479; }
+select.txt {
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2398a1b6' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .seg {
   display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px;
   padding: 3px; margin: 0 0 12px; border-radius: 11px; border: 1px solid var(--line); background: var(--well);
 }
-.seg button { height: 38px; border-radius: 8px; font-weight: 600; color: var(--mist); }
+.seg button { min-height: 38px; padding: 0 4px; border-radius: 8px; font-weight: 600; font-size: 15px; color: var(--mist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seg button.on { background: #2c3447; color: var(--moon); }
+.seg.pf button[data-v="pass"].on { background: #1f3a2e; color: #93e3b7; }
+.seg.pf button[data-v="fail"].on { background: #45262a; color: #f6aba3; }
 .stepper {
   display: grid; grid-template-columns: 46px 1fr 46px; align-items: center;
   height: 46px; border-radius: 11px; border: 1px solid var(--line); background: var(--well);
 }
 .stepper button { height: 100%; font-size: 24px; color: var(--moon); }
-.stepper output { text-align: center; font: 600 18px var(--round); font-variant-numeric: tabular-nums; color: var(--moon); }
+.stepper output { text-align: center; font: 600 18px var(--round); font-variant-numeric: tabular-nums; color: var(--moon); white-space: nowrap; }
 .check { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 15px; color: var(--moon); }
-.check input { width: 22px; height: 22px; accent-color: var(--candle); }
+.check input { width: 22px; height: 22px; accent-color: var(--candle); flex: none; }
 .btn { height: 50px; padding: 0 16px; border-radius: 12px; font-weight: 700; font-size: 16px; }
 .btn.primary { background: var(--moon); color: var(--night); }
 .btn.secondary { background: #2c3447; }
 .btn.secondary:disabled { opacity: .4; }
 .btn.danger { width: 100%; margin-top: 28px; background: transparent; border: 1px solid #6a2f2b; color: #f1a59d; }
 .btn.danger.armed, .menu-item.danger.armed { background: var(--blood); border-color: var(--blood); color: #fff; }
+.btn.sm { height: 46px; padding: 0 12px; font-size: 15px; }
 .wide { width: 100%; }
+.gap { margin-top: 14px; }
 .hint { margin: 8px 2px 0; font-size: 13px; line-height: 1.45; color: var(--mist); }
+.hint.first { margin-top: 0; }
 .form-msg { min-height: 20px; margin: 10px 2px; font-size: 14px; color: var(--moss); }
 .form-msg.err { color: #f1a59d; }
+.form-msg:empty { min-height: 0; margin: 4px 0; }
 .empty-note { color: var(--mist); line-height: 1.45; }
+.tabs { position: sticky; top: -4px; z-index: 2; margin: -4px -16px 10px; padding: 4px 16px 10px; background: var(--sheet); }
+.tabs .seg { margin: 0; }
+.tabs .seg button { font-size: 14px; }
+
+/* Chips */
+.chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.chips.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.chips.flow { display: flex; flex-wrap: wrap; }
+.chip {
+  min-height: 42px; padding: 6px 8px; border-radius: 10px;
+  background: #232a3b; border: 1px solid #343d52;
+  font-size: 14px; font-weight: 600; line-height: 1.15; color: var(--mist); text-align: center;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.chips.flow .chip { padding: 6px 12px; }
+.chip.on { background: #33405c; border-color: #6a7aa1; color: var(--moon); }
+.chip.incap.on { background: #4a2a2f; border-color: #8a4a50; color: #ffd2cd; }
+.chip.conc { color: #c9b6ff; border-color: #4b3f7a; }
+.chip.conc.on { background: #3b2f6b; border-color: var(--conc); color: #efe8ff; }
+.chip em { font-style: normal; font-weight: 700; margin-left: 5px; }
+.chip.res { background: #1d3540; border-color: #2d5363; color: #ade6f4; }
+.chip.imm { background: #333a4d; border-color: #7a84a0; color: #fff; }
+.chip.vul { background: #4a2a2f; border-color: #8a4a50; color: #ffd2cd; }
+
+/* Conditions in the panel */
+.cond-item { padding: 10px 12px; margin-bottom: 8px; border-radius: 12px; background: #202739; border: 1px solid var(--line); }
+.cond-item.incap { border-color: #6b3a3f; }
+.cond-item.conc { border-color: var(--conc); background: #241f3d; }
+.ci-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ci-name { font: 600 17px/1.25 var(--serif); }
+.ci-ends { font-size: 13px; color: var(--mist); margin-top: 3px; }
+.mini { flex: none; height: 34px; padding: 0 12px; border-radius: 9px; background: #2c3447; font-size: 14px; color: #f1b3ad; }
+.cond-item .stepper, .cond-item .txt { margin-top: 8px; }
+.rules { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px; }
+.rules summary { font: 600 17px var(--serif); cursor: pointer; padding: 6px 0; }
+.rules dl { margin: 8px 0 0; }
+.rules dt { font-weight: 700; margin-top: 10px; }
+.rules dd { margin: 2px 0 0; font-size: 14px; color: #c9d0df; line-height: 1.45; }
 
 /* HP keypad */
 .hp-panel { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 2px 2px 12px; }
@@ -265,6 +331,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--candle); ou
 .hpn-state { display: block; margin-top: 5px; font-size: 14px; color: var(--blood); font-weight: 600; }
 .amount { min-width: 110px; text-align: right; font: 700 42px/1 var(--round); font-variant-numeric: tabular-nums; }
 .amount.empty { color: #48516a; }
+.type-row { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 14px; color: var(--mist); }
+.type-row .txt { height: 42px; font-size: 16px; }
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .keypad button { height: 52px; border-radius: 12px; background: #283044; font: 600 24px var(--round); }
 .keypad button:active { background: #353e57; }
@@ -275,27 +343,36 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--candle); ou
 .act.temp { background: #1d3540; border: 1px solid #2d5363; color: #ade6f4; }
 .act.dmg { background: var(--blood); color: #fff; }
 .act:active { filter: brightness(1.15); }
+.ds-box { margin-bottom: 12px; padding: 12px; border-radius: 12px; background: #2a1d22; border: 1px solid #5a3036; }
+.ds-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 15px; }
+.pips { display: flex; gap: 8px; }
+.pip { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #6b4a50; }
+.pip.on.s { background: var(--moss); border-color: var(--moss); }
+.pip.on.f { background: var(--blood); border-color: var(--blood); }
+.ds-state { font-weight: 700; color: #ffcdc8; }
+.counter { display: grid; grid-template-columns: 1fr 150px; align-items: center; gap: 10px; margin-top: 10px; font-size: 15px; }
 
-/* Reminders in the edit sheet */
-.fx-group + .fx-group { margin-top: 12px; }
-.fx-label { font-size: 14px; color: var(--mist); margin-bottom: 4px; }
-.fx-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+/* Reminders in the panel */
+.fx-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
 .fx-item span { min-width: 0; overflow-wrap: anywhere; }
-.fx-item em { font-style: normal; color: var(--mist); font-size: 14px; margin-left: 4px; white-space: nowrap; }
-.fx-item button { flex: none; height: 34px; padding: 0 12px; border-radius: 9px; background: #2c3447; font-size: 14px; color: #f1b3ad; }
+.fx-item small { display: block; color: var(--mist); font-size: 13px; }
 .fx-none { color: var(--faint); font-size: 15px; margin: 0 0 4px; }
-.fx-add { margin-top: 14px; padding: 12px; border-radius: 14px; background: #171c29; border: 1px solid var(--line); }
+.fx-add { padding: 12px; border-radius: 14px; background: #171c29; border: 1px solid var(--line); }
 .fx-add .txt { margin-bottom: 10px; }
-.fx-add .seg { margin-bottom: 10px; }
-.fx-row2 { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
-.fx-row2 .field { margin: 0; }
+.fx-add .field .txt { margin-bottom: 0; }
+.sub { font-size: 14px; color: var(--mist); margin: 0 0 6px; }
 
-/* Initiative sheet */
-.init-row { display: grid; grid-template-columns: minmax(0, 1fr) 78px 66px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.ir-name { font: 600 17px/1.25 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ir-name small { display: block; font: 500 13px var(--sans); color: var(--mist); }
-.init-row .txt { text-align: center; font: 600 20px var(--round); padding: 0 6px; }
-.init-row .btn { height: 46px; padding: 0; font-size: 15px; }
+/* Resolve sheet */
+.roll-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.tgt { padding: 10px 0; border-top: 1px solid var(--line); }
+.tgt-top { display: flex; align-items: center; gap: 10px; font-size: 17px; }
+.tgt-top input { width: 24px; height: 24px; accent-color: var(--candle); flex: none; }
+.tgt-name { font: 600 17px var(--serif); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tgt-hp { font: 600 15px var(--round); color: var(--mist); }
+.save-row { display: grid; grid-template-columns: 74px auto minmax(0, 1fr); gap: 8px; margin-top: 8px; align-items: center; }
+.save-row .txt { text-align: center; padding: 0 4px; }
+.save-row .seg { margin: 0; }
+.verdict { margin: 4px 2px 0; font-size: 13px; color: var(--mist); min-height: 0; }
 
 /* Menu */
 .menu-item {
@@ -311,6 +388,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--candle); ou
 .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
 .switch:checked { background: var(--candle); }
 .switch:checked::after { transform: translateX(20px); }
+
+/* Initiative sheet */
+.init-row { display: grid; grid-template-columns: minmax(0, 1fr) 78px 66px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ir-name { font: 600 17px/1.25 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ir-name small { display: block; font: 500 13px var(--sans); color: var(--mist); }
+.init-row .txt { text-align: center; font: 600 20px var(--round); padding: 0 6px; }
+.init-row .btn { height: 46px; padding: 0; font-size: 15px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
@@ -345,28 +429,74 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--candle); ou
 (() => {
 'use strict';
 
+/* ================= Rules data (2014) ================= */
+const CONDS = [
+  { k: 'blinded', l: 'Blinded', s: 'Can’t see and automatically fails any check that needs sight. Attacks against it have advantage; its attacks have disadvantage.' },
+  { k: 'charmed', l: 'Charmed', s: 'Can’t attack the charmer or target it with harmful abilities or magic. The charmer has advantage on social checks against it.' },
+  { k: 'deafened', l: 'Deafened', s: 'Can’t hear and automatically fails any check that needs hearing.' },
+  { k: 'exhaustion', l: 'Exhaustion', s: 'Levels stack. 1: disadvantage on ability checks. 2: speed halved. 3: disadvantage on attacks and saves. 4: HP maximum halved. 5: speed 0. 6: death. A long rest with food and drink removes one level.' },
+  { k: 'frightened', l: 'Frightened', s: 'Disadvantage on ability checks and attack rolls while the source of its fear is in sight. Can’t willingly move closer to the source.' },
+  { k: 'grappled', l: 'Grappled', s: 'Speed 0. Ends if the grappler is incapacitated or an effect moves it out of the grappler’s reach.' },
+  { k: 'incapacitated', l: 'Incapacitated', s: 'Can’t take actions or reactions.' },
+  { k: 'invisible', l: 'Invisible', s: 'Can’t be seen without magic or a special sense. Attacks against it have disadvantage; its attacks have advantage.' },
+  { k: 'paralyzed', l: 'Paralyzed', s: 'Incapacitated and can’t move or speak. Automatically fails Str and Dex saves. Attacks against it have advantage, and any hit from within 5 feet is a critical hit.' },
+  { k: 'petrified', l: 'Petrified', s: 'Turned to stone. Incapacitated, can’t move or speak, and unaware of its surroundings. Attacks against it have advantage. Automatically fails Str and Dex saves. Resistant to all damage and immune to poison and disease.' },
+  { k: 'poisoned', l: 'Poisoned', s: 'Disadvantage on attack rolls and ability checks.' },
+  { k: 'prone', l: 'Prone', s: 'Can only crawl unless it stands up, which costs half its speed. Disadvantage on its attack rolls. Attacks against it have advantage from within 5 feet and disadvantage from farther away.' },
+  { k: 'restrained', l: 'Restrained', s: 'Speed 0. Attacks against it have advantage; its attacks have disadvantage. Disadvantage on Dex saves.' },
+  { k: 'stunned', l: 'Stunned', s: 'Incapacitated, can’t move, and can speak only falteringly. Automatically fails Str and Dex saves. Attacks against it have advantage.' },
+  { k: 'unconscious', l: 'Unconscious', s: 'Incapacitated, can’t move or speak, and unaware of its surroundings. Drops what it’s holding and falls prone. Automatically fails Str and Dex saves. Attacks against it have advantage, and any hit from within 5 feet is a critical hit.' },
+  { k: 'concentrating', l: 'Concentrating', s: 'Taking damage calls for a Con save, DC 10 or half the damage, whichever is higher (one save per source of damage). Ends if it’s incapacitated or killed, or starts concentrating on another spell.' }
+];
+const COND = Object.fromEntries(CONDS.map(c => [c.k, c]));
+const INCAP = new Set(['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious']);
+const ABILS = [['str', 'Str'], ['dex', 'Dex'], ['con', 'Con'], ['int', 'Int'], ['wis', 'Wis'], ['cha', 'Cha']];
+const AB = Object.fromEntries(ABILS);
+const DTYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder'];
+const PASS_TXT = { half: 'for half', none: 'to avoid', end: 'to end it' };
+
 /* ================= State ================= */
 const STORE_KEY = 'initiative-helper:v1';
 const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function fresh() {
-  return { v: 1, combatants: [], round: 1, started: false, turnId: null, nextSeq: 1, history: [], wake: false };
+  return { v: 2, combatants: [], round: 1, started: false, turnId: null, nextSeq: 1, history: [], wake: false, cards: [] };
+}
+function mkFx(o) {
+  return Object.assign({ id: uid(), phase: 'start', kind: 'note', text: '', save: null, dmg: null, affects: 'self', targets: [], rounds: null, skip: 0, condLinks: [], auto: false, concBy: null }, o);
+}
+function normC(c) {
+  if (!Array.isArray(c.fx)) {
+    c.fx = [];
+    ['start', 'end'].forEach(ph => (Array.isArray(c[ph]) ? c[ph] : []).forEach(f =>
+      c.fx.push(mkFx({ id: f.id || uid(), phase: ph, kind: 'note', text: f.text || '', rounds: f.rounds == null ? null : f.rounds }))));
+  }
+  delete c.start; delete c.end;
+  c.fx = c.fx.map(f => mkFx(f));
+  c.conds = Array.isArray(c.conds) ? c.conds : [];
+  c.saves = Object.assign({ str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 }, c.saves || {});
+  ['res', 'imm', 'vul'].forEach(k => { c[k] = Array.isArray(c[k]) ? c[k] : []; });
+  c.react = !!c.react;
+  c.ds = Object.assign({ s: 0, f: 0, stable: false, dead: false }, c.ds || {});
+  c.la = Object.assign({ max: 0, left: 0 }, c.la || {});
+  c.lr = Object.assign({ max: 0, left: 0 }, c.lr || {});
+  c.temp = c.temp || 0;
+  c.mod = c.mod || 0;
+  c.note = c.note || '';
+  if (c.init === undefined) c.init = null;
+  if (c.hp === undefined) c.hp = null;
+  if (c.max === undefined) c.max = null;
+  return c;
 }
 function normalize(s) {
   const st = Object.assign(fresh(), s);
   if (!Array.isArray(st.combatants)) st.combatants = [];
-  if (!Array.isArray(st.history)) st.history = [];
-  st.combatants.forEach(c => {
-    c.start = Array.isArray(c.start) ? c.start : [];
-    c.end = Array.isArray(c.end) ? c.end : [];
-    c.temp = c.temp || 0;
-    c.mod = c.mod || 0;
-    c.note = c.note || '';
-    if (c.init === undefined) c.init = null;
-    if (c.hp === undefined) c.hp = null;
-    if (c.max === undefined) c.max = null;
-  });
+  if (!Array.isArray(st.history) || st.v !== 2) st.history = [];
+  if (!Array.isArray(st.cards)) st.cards = [];
+  st.combatants.forEach(normC);
+  st.v = 2;
   return st;
 }
 function load() {
@@ -375,13 +505,18 @@ function load() {
     return raw ? normalize(JSON.parse(raw)) : fresh();
   } catch (e) { return fresh(); }
 }
+function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); }
 let state = load();
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ } }
 const snap = () => JSON.stringify(state);
-function commit() { save(); render(); hideToast(); }
+const clone = o => JSON.parse(JSON.stringify(o));
+function commit() { pruneCards(); save(); render(); hideToast(); }
+
+function blank(o) {
+  return normC(Object.assign({ id: uid(), seq: state.nextSeq++, name: '', pc: false, init: null, mod: 0, hp: null, max: null, temp: 0, note: '' }, o));
+}
 
 /* ================= Helpers ================= */
-const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 function num(v) {
   if (v === null || v === undefined) return null;
@@ -395,25 +530,39 @@ const fmtMod = m => (m >= 0 ? '+' : '−') + Math.abs(m);
 const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const baseName = n => n.replace(/\s+\d+$/, '');
 const byId = id => state.combatants.find(c => c.id === id);
-const isOut = c => !c.pc && c.hp !== null && c.hp <= 0;
-const isDown = c => c.pc && c.hp !== null && c.hp <= 0;
+const poss = n => n + '’s';
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const hpText = c => c.hp + (c.max != null ? '/' + c.max : '');
-const possessive = n => n + '’s';
+function joinNames(a) { return a.length <= 2 ? a.join(' and ') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+const namesOf = ids => ids.map(id => byId(id)).filter(Boolean).map(c => c.name);
 
-const DICE_RE = /^(\d*)d(\d+)([+-]\d+)?$/;
-function validHpExpr(raw) {
-  const s = raw.toLowerCase().replace(/\s+/g, '');
-  return /^\d+$/.test(s) || DICE_RE.test(s);
+const isOut = c => (!c.pc && c.hp !== null && c.hp <= 0) || (c.pc && c.ds.dead);
+const isDown = c => c.pc && c.hp !== null && c.hp <= 0 && !c.ds.dead;
+const hasCond = (c, k) => c.conds.some(x => x.key === k);
+const getCond = (c, k) => c.conds.find(x => x.key === k);
+const isConc = c => hasCond(c, 'concentrating');
+function condLabel(cd) {
+  if (cd.key === 'exhaustion') return 'Exhaustion ' + (cd.level || 1);
+  if (cd.key === 'concentrating') return cd.spell ? 'Concentrating: ' + cd.spell : 'Concentrating';
+  return COND[cd.key] ? COND[cd.key].l : cd.key;
 }
-function rollHp(raw) {
-  const s = raw.toLowerCase().replace(/\s+/g, '');
-  if (/^\d+$/.test(s)) return parseInt(s, 10);
+
+/* Dice: "7", "2d6", "d8+3", "3d6 - 1" */
+const DICE_RE = /^(\d*)d(\d+)([+-]\d+)?$/;
+const normExpr = raw => String(raw || '').toLowerCase().replace(/\s+/g, '');
+const validExpr = raw => { const s = normExpr(raw); return /^\d+$/.test(s) || DICE_RE.test(s); };
+const isDiceExpr = raw => DICE_RE.test(normExpr(raw));
+function rollExpr(raw) {
+  const s = normExpr(raw);
+  if (/^\d+$/.test(s)) { const n = parseInt(s, 10); return { total: n, text: String(n) }; }
   const m = s.match(DICE_RE);
   const n = Math.min(parseInt(m[1] || '1', 10), 100), d = Math.max(1, parseInt(m[2], 10)), k = parseInt(m[3] || '0', 10);
-  let t = k;
-  for (let i = 0; i < n; i++) t += 1 + Math.floor(Math.random() * d);
-  return Math.max(1, t);
+  const rolls = [];
+  for (let i = 0; i < n; i++) rolls.push(1 + Math.floor(Math.random() * d));
+  const total = Math.max(0, rolls.reduce((a, b) => a + b, 0) + k);
+  return { total, text: rolls.join(' + ') + (k ? ' ' + (k > 0 ? '+ ' : '− ') + Math.abs(k) : '') + ' = ' + total };
 }
+const flatValue = raw => { const s = normExpr(raw); return /^\d+$/.test(s) ? parseInt(s, 10) : null; };
 
 function sorted() {
   return [...state.combatants].sort((a, b) => {
@@ -426,8 +575,6 @@ function sorted() {
     return a.seq - b.seq;
   });
 }
-
-/* Who acts after the current combatant. Skips defeated monsters. */
 function upcoming(order = sorted()) {
   if (!order.some(c => !isOut(c))) return null;
   if (!state.started) return { c: order.find(c => !isOut(c)), wraps: false };
@@ -440,50 +587,274 @@ function upcoming(order = sorted()) {
   return null;
 }
 
-/* ================= Turn flow ================= */
-function fire(c, phase, log) {
+/* ================= Cards (turn popups and alerts) ================= */
+function pushCard(k) { k.id = uid(); state.cards.push(k); return k; }
+function pruneCards() {
+  state.cards = state.cards.filter(k => {
+    if (k.type === 'conc') { const c = byId(k.cid); return !!(c && isConc(c)); }
+    if (k.type === 'dsHit') return !!byId(k.cid);
+    if (k.type === 'turn') return k.items.length > 0;
+    return true;
+  });
+}
+
+/* ================= Conditions & concentration ================= */
+function addCond(c, key, opts = {}) {
+  const old = getCond(c, key);
+  if (old) {
+    if (key === 'exhaustion') { if (opts.level) old.level = opts.level; return old; }
+    if (key === 'concentrating') { if (opts.spell) old.spell = opts.spell; return old; }
+    removeCond(c, old.id, { quiet: true });
+  }
+  const cd = { id: uid(), key, concBy: opts.concBy || null };
+  if (key === 'exhaustion') cd.level = opts.level || 1;
+  if (key === 'concentrating') cd.spell = opts.spell || '';
+  c.conds.push(cd);
+  if (INCAP.has(key) && isConc(c)) endConcentration(c, 'became ' + COND[key].l.toLowerCase());
+  return cd;
+}
+function unlinkCond(cid, condId) {
+  for (const o of state.combatants) {
+    o.fx = o.fx.filter(f => {
+      if (!f.condLinks.length) return true;
+      f.condLinks = f.condLinks.filter(l => !(l.cid === cid && l.condId === condId));
+      return !(f.auto && !f.condLinks.length);
+    });
+  }
+}
+function removeCond(c, condId, opts = {}) {
+  const cd = c.conds.find(x => x.id === condId);
+  if (!cd) return;
+  c.conds = c.conds.filter(x => x.id !== condId);
+  unlinkCond(c.id, condId);
+  if (cd.key === 'concentrating' && !opts.quiet) concentrationEnded(c, cd, opts.reason);
+}
+function endConcentration(c, reason) {
+  const cd = getCond(c, 'concentrating');
+  if (cd) removeCond(c, cd.id, { reason });
+}
+function linkedEffects(id) {
   const out = [];
-  const list = c[phase];
-  for (const fx of [...list]) {
-    const counted = fx.rounds != null;
-    let expired = false;
-    if (counted) {
-      const idx = list.indexOf(fx);
-      log.push({ cid: c.id, phase, fx: Object.assign({}, fx), index: idx });
-      fx.rounds -= 1;
-      if (fx.rounds <= 0) { expired = true; list.splice(idx, 1); }
-    }
-    out.push({ cid: c.id, phase, fid: fx.id, text: fx.text, counted, left: fx.rounds, expired });
+  for (const o of state.combatants) {
+    for (const cd of o.conds) if (cd.concBy === id) out.push({ t: 'cond', cid: o.id, id: cd.id, label: condLabel(cd) + ' on ' + o.name });
+    for (const f of o.fx) if (f.concBy === id && !f.auto) out.push({ t: 'fx', cid: o.id, id: f.id, label: 'Reminder: ' + fxSummary(f, o) });
   }
   return out;
 }
+function concentrationEnded(c, cd, reason) {
+  const links = linkedEffects(c.id);
+  if (links.length) pushCard({ type: 'concEnd', cid: c.id, name: c.name, spell: cd.spell || '', reason: reason || '', links });
+}
+function condEndsText(c, cd) {
+  const bits = [];
+  for (const o of state.combatants) {
+    for (const f of o.fx) {
+      if (!f.condLinks.some(l => l.cid === c.id && l.condId === cd.id)) continue;
+      if (f.kind === 'save') bits.push('ends on a ' + AB[f.save.ab] + ' save, DC ' + f.save.dc + ', at the ' + f.phase + ' of ' + (o.id === c.id ? 'its' : poss(o.name)) + ' turn');
+      else if (f.kind === 'expire') {
+        if (f.rounds != null && f.rounds > 1) bits.push('ends in ' + f.rounds + ' rounds, at the ' + f.phase + ' of ' + poss(o.name) + ' turn');
+        else bits.push('ends at the ' + f.phase + ' of ' + (o.id === c.id ? 'its' : poss(o.name)) + ' next turn');
+      } else bits.push('ends with a reminder on ' + poss(o.name) + ' turn');
+    }
+  }
+  if (cd.concBy) { const s = byId(cd.concBy); if (s) bits.push('ends if ' + s.name + ' stops concentrating'); }
+  if (!bits.length) return cd.key === 'concentrating' ? 'Ends if it takes damage and fails a Con save, or is incapacitated' : 'Lasts until removed';
+  return cap(bits.join('; '));
+}
 
+/* ================= Damage & healing ================= */
+function typeAdjust(t, n, type) {
+  if (!type) return { n, note: '' };
+  if (t.imm.includes(type)) return { n: 0, note: 'immune' };
+  let m = n; const notes = [];
+  if (t.res.includes(type)) { m = Math.floor(m / 2); notes.push('resistant'); }
+  if (t.vul.includes(type)) { m = m * 2; notes.push('vulnerable'); }
+  return { n: m, note: notes.join(' and ') };
+}
+function dealDamage(t, raw, type) {
+  const adj = typeAdjust(t, raw, type);
+  const typeTxt = type ? ' ' + type : '';
+  if (adj.n <= 0) return { msg: t.name + ' takes no' + typeTxt + ' damage' + (adj.note ? ' (' + adj.note + ')' : '') + '.', short: t.name + ' no damage' + (adj.note ? ' (' + adj.note + ')' : '') };
+  return applyDamage(t, adj.n, typeTxt, adj.note && adj.n !== raw ? ' (' + adj.note + ', ' + raw + ' rolled)' : '');
+}
+function applyDamage(c, n, typeTxt = '', extra = '') {
+  if (c.hp === null) return { msg: c.name + ' has no HP set.', short: c.name + ' (no HP set)' };
+  const wasZero = c.hp <= 0;
+  let rest = n, absorbed = 0;
+  if (c.temp > 0) { absorbed = Math.min(c.temp, rest); c.temp -= absorbed; rest -= absorbed; }
+  const before = c.hp;
+  c.hp = Math.max(0, c.hp - rest);
+  const overflow = rest - before;
+  const base = c.name + ' takes ' + n + typeTxt + ' damage' + extra;
+  const short = c.name + ' −' + n + extra;
+  let concNote = '';
+  if (isConc(c)) {
+    if (c.hp === 0) { endConcentration(c, 'dropped to 0 HP'); concNote = ' Concentration ends.'; }
+    else pushCard({ type: 'conc', cid: c.id, dc: Math.max(10, Math.floor(n / 2)), dmg: n });
+  }
+  let msg;
+  if (c.pc && wasZero && rest > 0) {
+    if (c.ds.dead) msg = base + '.';
+    else if (c.max != null && rest >= c.max) { c.ds.dead = true; msg = base + ' at 0 HP. Massive damage: instant death.'; }
+    else {
+      c.ds.stable = false;
+      c.ds.f = Math.min(3, c.ds.f + 1);
+      if (c.ds.f >= 3) c.ds.dead = true;
+      pushCard({ type: 'dsHit', cid: c.id });
+      msg = base + ' at 0 HP: one failed death save.' + (c.ds.dead ? ' ' + c.name + ' dies.' : '');
+    }
+  } else if (c.pc && c.hp === 0 && before > 0) {
+    c.ds = { s: 0, f: 0, stable: false, dead: false };
+    if (c.max != null && overflow >= c.max) { c.ds.dead = true; msg = base + '. Massive damage: instant death.'; }
+    else {
+      addCond(c, 'unconscious'); addCond(c, 'prone');
+      msg = base + ' and drops to 0 HP: unconscious, prone, and making death saves.';
+    }
+  } else if (!c.pc && c.hp === 0 && before > 0) {
+    msg = base + ' and is defeated.';
+  } else {
+    msg = base + (absorbed ? ' (' + absorbed + ' to temp HP)' : '') + '. HP ' + hpText(c) + '.';
+  }
+  return { msg: msg + concNote, short };
+}
+function applyHeal(c, n) {
+  if (c.hp === null) return { msg: c.name + ' has no HP set.', short: c.name + ' (no HP set)' };
+  const was = c.hp;
+  c.hp = c.max != null ? Math.min(c.max, c.hp + n) : c.hp + n;
+  const gained = c.hp - was;
+  if (was <= 0 && c.hp > 0) {
+    let extra = '';
+    if (c.pc) {
+      c.ds = { s: 0, f: 0, stable: false, dead: false };
+      const u = getCond(c, 'unconscious');
+      if (u) removeCond(c, u.id);
+      if (hasCond(c, 'prone')) extra = ' Still prone.';
+    }
+    return { msg: c.name + ' regains ' + gained + ' HP and is ' + (c.pc ? 'back up.' : 'back in the fight.') + extra, short: c.name + ' +' + gained };
+  }
+  return { msg: c.name + ' regains ' + gained + ' HP. HP ' + hpText(c) + '.', short: c.name + ' +' + gained };
+}
+function applyTemp(c, n) {
+  c.temp = n;
+  return n ? c.name + ' has ' + n + ' temporary HP.' : poss(c.name) + ' temporary HP cleared.';
+}
+function deathSave(c, v) {
+  if (typeof v === 'number' && v === 20) {
+    c.hp = Math.max(1, c.hp || 0); if (c.hp < 1) c.hp = 1;
+    c.ds = { s: 0, f: 0, stable: false, dead: false };
+    const u = getCond(c, 'unconscious');
+    if (u) removeCond(c, u.id);
+    return c.name + ' rolls a 20 and regains 1 HP.';
+  }
+  let what;
+  if (typeof v === 'number') {
+    if (v === 1) { c.ds.f += 2; what = 'rolls a 1: two failures'; }
+    else if (v < 10) { c.ds.f += 1; what = 'fails with a ' + v; }
+    else { c.ds.s += 1; what = 'succeeds with a ' + v; }
+  } else if (v === 'success') { c.ds.s += 1; what = 'succeeds'; }
+  else { c.ds.f += 1; what = 'fails'; }
+  c.ds.s = Math.min(3, c.ds.s); c.ds.f = Math.min(3, c.ds.f);
+  let tail = '';
+  if (c.ds.f >= 3) { c.ds.dead = true; tail = ' ' + c.name + ' dies.'; }
+  else if (c.ds.s >= 3) { c.ds.stable = true; tail = ' ' + c.name + ' is stable.'; }
+  return c.name + ' ' + what + ' (' + c.ds.s + ' of 3 successes, ' + c.ds.f + ' of 3 failures).' + tail;
+}
+
+/* ================= Reminders ================= */
+function condLinksText(f, short) {
+  const by = {};
+  for (const l of f.condLinks) {
+    const o = byId(l.cid);
+    const cd = o && o.conds.find(x => x.id === l.condId);
+    if (!cd) continue;
+    const lab = condLabel(cd);
+    (by[lab] = by[lab] || []).push(o.name);
+  }
+  return Object.entries(by).map(([lab, ns]) => short ? lab : lab + ' on ' + joinNames(ns)).join('; ');
+}
+function fxSummary(f, owner) {
+  const who = f.affects === 'list' ? joinNames(namesOf(f.targets)) : f.affects === 'choose' ? 'chosen targets' : '';
+  const lead = f.text && f.kind !== 'note' ? f.text + ': ' : '';
+  if (f.kind === 'note') return f.text;
+  if (f.kind === 'expire') { const t = condLinksText(f); return (t || 'Linked condition') + ' ends'; }
+  if (f.kind === 'save') {
+    const ends = condLinksText(f, f.affects === 'self');
+    return lead + AB[f.save.ab] + ' save DC ' + f.save.dc + (who ? ' for ' + who : '') + (ends ? ' (ends ' + ends + ')' : '');
+  }
+  if (f.kind === 'damage') {
+    return lead + f.dmg.expr + (f.dmg.type ? ' ' + f.dmg.type : '') + ' damage' + (who ? ' to ' + who : '') +
+      (f.save ? ', ' + AB[f.save.ab] + ' save DC ' + f.save.dc + ' ' + PASS_TXT[f.save.onPass] : '');
+  }
+  if (f.kind === 'heal') return lead + 'regain ' + f.dmg.expr + ' HP' + (who ? ' (' + who + ')' : '');
+  return f.text;
+}
+
+/* Runs a creature's start- or end-of-turn reminders. Logs what changed so Back can undo it. */
+function fireTurn(c, phase, log) {
+  const items = [];
+  if (phase === 'start') {
+    if (c.react) { log.push({ t: 'react', cid: c.id, v: true }); c.react = false; }
+    if (c.la.max && c.la.left !== c.la.max) { log.push({ t: 'la', cid: c.id, v: c.la.left }); c.la.left = c.la.max; }
+    if (isDown(c) && !c.ds.stable) items.push({ id: uid(), kind: 'ds', cid: c.id, status: 'pending' });
+    const inc = c.conds.filter(x => INCAP.has(x.key)).map(condLabel);
+    if (inc.length && !isOut(c) && !isDown(c)) items.push({ id: uid(), kind: 'info', text: c.name + ' is ' + joinNames(inc).toLowerCase() + ' and can’t take actions or reactions.' });
+  }
+  for (const f of c.fx.filter(x => x.phase === phase)) {
+    const idx = c.fx.indexOf(f);
+    if (f.skip > 0) { log.push({ t: 'fx', cid: c.id, fx: clone(f), idx }); f.skip -= 1; continue; }
+    const summary = fxSummary(f, c);
+    const counted = f.rounds != null;
+    let expired = false;
+    if (counted) {
+      log.push({ t: 'fx', cid: c.id, fx: clone(f), idx });
+      f.rounds -= 1;
+      if (f.rounds <= 0) { expired = true; c.fx.splice(c.fx.indexOf(f), 1); }
+    }
+    if (expired && f.condLinks.length) {
+      const ended = [];
+      for (const l of f.condLinks) {
+        const o = byId(l.cid);
+        if (!o) continue;
+        const ci = o.conds.findIndex(x => x.id === l.condId);
+        if (ci < 0) continue;
+        const cd = o.conds[ci];
+        log.push({ t: 'cond', cid: o.id, cond: clone(cd), idx: ci });
+        o.conds.splice(ci, 1);
+        ended.push(condLabel(cd) + ' on ' + o.name);
+      }
+      if (ended.length) items.push({ id: uid(), kind: 'info', text: joinNames(ended) + (ended.length > 1 ? ' end.' : ' ends.') });
+    }
+    if (f.kind === 'expire') continue;
+    items.push({ id: uid(), kind: f.kind === 'note' ? 'note' : 'act', cid: c.id, fx: clone(f), summary, counted, left: Math.max(0, f.rounds || 0), expired, status: 'pending' });
+  }
+  return items;
+}
+
+/* ================= Turn flow ================= */
 function nextTurn() {
   const order = sorted();
   const up = upcoming(order);
   if (!up) {
-    toast(state.combatants.length ? 'Every monster is defeated and there are no PCs. Heal someone or add combatants.' : 'Add combatants to start combat.');
+    toast(state.combatants.length ? 'No one can act. Heal someone or add combatants.' : 'Add combatants to start combat.');
     return;
   }
-  const rec = { turnId: state.turnId, round: state.round, started: state.started, fx: [] };
-  const groups = [];
+  const rec = { turnId: state.turnId, round: state.round, started: state.started, log: [], cards: JSON.stringify(state.cards.filter(k => k.type === 'turn')) };
+  state.cards = state.cards.filter(k => k.type !== 'turn');
   const cur = state.started ? byId(state.turnId) : null;
   if (cur) {
-    const items = fire(cur, 'end', rec.fx);
-    if (items.length) groups.push({ phase: 'end', title: 'End of ' + possessive(cur.name) + ' turn', items });
+    const items = fireTurn(cur, 'end', rec.log);
+    if (items.length) state.cards.push({ id: uid(), type: 'turn', phase: 'end', title: 'End of ' + poss(cur.name) + ' turn', items });
   }
   if (!state.started) { state.started = true; state.round = 1; }
   else if (up.wraps) state.round += 1;
   state.turnId = up.c.id;
-  const sItems = fire(up.c, 'start', rec.fx);
-  if (sItems.length) groups.push({ phase: 'start', title: 'Start of ' + possessive(up.c.name) + ' turn', items: sItems });
+  const sItems = fireTurn(up.c, 'start', rec.log);
+  if (sItems.length) state.cards.push({ id: uid(), type: 'turn', phase: 'start', title: 'Start of ' + poss(up.c.name) + ' turn', items: sItems });
   state.history.push(rec);
-  if (state.history.length > 80) state.history.shift();
+  if (state.history.length > 40) state.history.shift();
   commit();
-  showBanner(groups);
   scrollToCurrent();
 }
-
 function stepPointerBack() {
   const order = sorted();
   let idx = order.findIndex(c => c.id === state.turnId);
@@ -498,33 +869,38 @@ function stepPointerBack() {
     }
   }
 }
-
 function prevTurn() {
   if (!state.started) return;
   const rec = state.history.pop();
   if (rec) {
-    for (const e of [...rec.fx].reverse()) {
+    for (const e of [...rec.log].reverse()) {
       const c = byId(e.cid);
       if (!c) continue;
-      const list = c[e.phase];
-      const i = list.findIndex(f => f.id === e.fx.id);
-      if (i >= 0) list[i].rounds = e.fx.rounds;
-      else list.splice(Math.min(e.index, list.length), 0, Object.assign({}, e.fx));
+      if (e.t === 'fx') {
+        const i = c.fx.findIndex(f => f.id === e.fx.id);
+        if (i >= 0) c.fx[i] = e.fx; else c.fx.splice(Math.min(e.idx, c.fx.length), 0, e.fx);
+      } else if (e.t === 'cond') {
+        if (!c.conds.some(x => x.id === e.cond.id)) c.conds.splice(Math.min(e.idx, c.conds.length), 0, e.cond);
+      } else if (e.t === 'react') c.react = e.v;
+      else if (e.t === 'la') c.la.left = e.v;
     }
+    state.cards = JSON.parse(rec.cards).concat(state.cards.filter(k => k.type !== 'turn'));
     if (!rec.started) { state.started = false; state.turnId = null; state.round = 1; }
     else if (byId(rec.turnId)) { state.turnId = rec.turnId; state.round = rec.round; }
     else stepPointerBack();
   } else {
     stepPointerBack();
+    state.cards = state.cards.filter(k => k.type !== 'turn');
   }
-  hideBanner();
   commit();
   const cur = state.started ? byId(state.turnId) : null;
-  toast(cur ? 'Back to ' + possessive(cur.name) + ' turn.' : 'Back to before combat.');
+  toast(cur ? 'Back to ' + poss(cur.name) + ' turn.' : 'Back to before combat.');
   scrollToCurrent();
 }
-
 function removeCombatant(id) {
+  const c = byId(id);
+  if (!c) return;
+  const concCd = getCond(c, 'concentrating');
   if (state.started && state.turnId === id) {
     const order = sorted();
     const idx = order.findIndex(x => x.id === id);
@@ -534,53 +910,94 @@ function removeCombatant(id) {
       const x = order[j % order.length];
       if (!isOut(x)) { target = x; wrapped = j >= order.length; break; }
     }
-    state.combatants = state.combatants.filter(c => c.id !== id);
     if (target) { state.turnId = target.id; if (wrapped) state.round += 1; }
     else { state.started = false; state.turnId = null; state.round = 1; }
     state.history = [];
-    hideBanner();
-  } else {
-    state.combatants = state.combatants.filter(c => c.id !== id);
+    state.cards = state.cards.filter(k => k.type !== 'turn');
+  }
+  state.combatants = state.combatants.filter(x => x.id !== id);
+  for (const o of state.combatants) {
+    o.fx = o.fx.filter(f => {
+      f.targets = f.targets.filter(t => t !== id);
+      f.condLinks = f.condLinks.filter(l => l.cid !== id);
+      if (f.affects === 'list' && !f.targets.length) return false;
+      if (f.auto && !f.condLinks.length) return false;
+      return true;
+    });
+  }
+  state.cards = state.cards.filter(k => k.cid !== id || k.type === 'concEnd');
+  state.cards.forEach(k => { if (k.items) k.items = k.items.filter(it => it.cid !== id); });
+  if (concCd) {
+    const links = linkedEffects(id);
+    if (links.length) pushCard({ type: 'concEnd', cid: id, name: c.name, spell: concCd.spell || '', reason: 'removed from combat', links });
   }
 }
 
-/* ================= HP ================= */
-function applyDamage(c, n) {
-  const wasZero = c.hp <= 0;
-  let rest = n, absorbed = 0;
-  if (c.temp > 0) { absorbed = Math.min(c.temp, rest); c.temp -= absorbed; rest -= absorbed; }
-  const before = c.hp;
-  c.hp = Math.max(0, c.hp - rest);
-  const overflow = rest - before;
-  if (c.pc && rest > 0) {
-    if (wasZero) {
-      if (c.max != null && rest >= c.max) return c.name + ' takes ' + n + ' damage at 0 HP. Massive damage: instant death.';
-      return c.name + ' takes damage at 0 HP: one failed death save, or two if it was a crit.';
-    }
-    if (c.hp === 0) {
-      if (c.max != null && overflow >= c.max) return c.name + ' takes ' + n + ' damage. Massive damage: instant death.';
-      return c.name + ' drops to 0 HP and starts making death saves.';
+/* ================= Resolving reminders ================= */
+function endFxFor(owner, f, tid) {
+  const ended = [];
+  for (const l of f.condLinks.filter(x => x.cid === tid)) {
+    const o = byId(l.cid);
+    const cd = o && o.conds.find(x => x.id === l.condId);
+    if (cd) { ended.push(condLabel(cd)); removeCond(o, cd.id); }
+  }
+  const live = owner && owner.fx.find(x => x.id === f.id);
+  if (live) {
+    if (live.affects === 'self') owner.fx = owner.fx.filter(x => x.id !== live.id);
+    else if (live.affects === 'list') {
+      live.targets = live.targets.filter(x => x !== tid);
+      live.condLinks = live.condLinks.filter(l => l.cid !== tid);
+      if (!live.targets.length) owner.fx = owner.fx.filter(x => x.id !== live.id);
     }
   }
-  if (!c.pc && c.hp === 0 && before > 0) return c.name + ' takes ' + n + ' damage and is defeated.';
-  return c.name + ' takes ' + n + ' damage' + (absorbed ? ' (' + absorbed + ' to temp HP)' : '') + '. HP ' + hpText(c) + '.';
+  return joinNames(ended);
 }
-function applyHeal(c, n) {
-  const was = c.hp;
-  c.hp = c.max != null ? Math.min(c.max, c.hp + n) : c.hp + n;
-  const gained = c.hp - was;
-  if (was <= 0 && c.hp > 0) return c.name + ' regains ' + gained + ' HP and is ' + (c.pc ? 'back up.' : 'back in the fight.');
-  return c.name + ' regains ' + gained + ' HP. HP ' + hpText(c) + '.';
+/* picks: [{ id, outcome: 'pass' | 'fail' | null }] */
+function resolveAct(item, amount, picks) {
+  const owner = byId(item.cid);
+  const f = item.fx;
+  const lines = [];
+  for (const p of picks) {
+    const t = byId(p.id);
+    if (!t) continue;
+    const passed = p.outcome === 'pass';
+    if (f.kind === 'save') {
+      if (passed) { const ended = endFxFor(owner, f, t.id); lines.push(t.name + ' passed' + (ended ? ': ' + ended + ' ends' : '')); }
+      else lines.push(t.name + ' failed');
+    } else if (f.kind === 'damage') {
+      let n = amount;
+      if (f.save && passed) n = f.save.onPass === 'half' ? Math.floor(n / 2) : 0;
+      let line = n > 0 ? dealDamage(t, n, f.dmg.type).short : t.name + ' no damage';
+      if (f.save) line += passed ? ' (saved)' : ' (failed save)';
+      if (f.save && passed && f.save.onPass === 'end') { const ended = endFxFor(owner, f, t.id); line += ended ? ', ' + ended + ' ends' : ', effect ends'; }
+      lines.push(line);
+    } else if (f.kind === 'heal') {
+      lines.push(applyHeal(t, amount).short);
+    }
+  }
+  item.status = 'done';
+  item.result = lines.join('; ') || 'No one affected';
+  return item.result;
 }
-function applyTemp(c, n) {
-  c.temp = n;
-  return n ? c.name + ' has ' + n + ' temporary HP.' : possessive(c.name) + ' temporary HP cleared.';
+function singleTarget(f) {
+  if (f.affects === 'self') return f.cid || null;
+  if (f.affects === 'list' && f.targets.length === 1) return f.targets[0];
+  return null;
+}
+function findItem(cardId, itemId) {
+  const card = state.cards.find(k => k.id === cardId);
+  const item = card && card.items ? card.items.find(i => i.id === itemId) : null;
+  return { card, item };
 }
 
 /* ================= Rendering ================= */
 const listEl = $('#list'), dock = $('#dock'), banner = $('#banner'), toastEl = $('#toast');
 const btnNext = $('#btnNext'), btnBack = $('#btnBack'), roundLabel = $('#roundLabel');
 
+function condPills(c) {
+  const conds = [...c.conds].sort((a, b) => (b.key === 'concentrating') - (a.key === 'concentrating'));
+  return conds.map(cd => '<span class="pill' + (cd.key === 'concentrating' ? ' conc' : INCAP.has(cd.key) ? ' incap' : '') + '">' + esc(condLabel(cd)) + '</span>').join('');
+}
 function rowHTML(c, curId, nextId) {
   const out = isOut(c), down = isDown(c);
   const pct = (c.max && c.hp !== null) ? Math.max(0, Math.min(1, c.hp / c.max)) : null;
@@ -589,17 +1006,25 @@ function rowHTML(c, curId, nextId) {
   if (c.id === curId) cls.push('current');
   if (out) cls.push('out');
   if (down) cls.push('down');
+  if (isConc(c)) cls.push('conc');
   if (c.init === null) cls.push('no-init');
 
   let tag = '';
-  if (out) tag = '<span class="tag out">defeated</span>';
+  if (c.pc && c.ds.dead) tag = '<span class="tag out">dead</span>';
+  else if (out) tag = '<span class="tag out">defeated</span>';
+  else if (down && c.ds.stable) tag = '<span class="tag stable">stable</span>';
   else if (down) tag = '<span class="tag down">down</span>';
   else if (c.id === nextId) tag = '<span class="tag upnext">up next</span>';
 
-  const fx = [
-    ...c.start.map(f => '<span><b>Start:</b> ' + esc(f.text) + (f.rounds != null ? ' (' + f.rounds + ' left)' : '') + '</span>'),
-    ...c.end.map(f => '<span><b>End:</b> ' + esc(f.text) + (f.rounds != null ? ' (' + f.rounds + ' left)' : '') + '</span>')
-  ].join('');
+  let tags = condPills(c);
+  if (c.note) tags += '<span class="pill note">' + esc(c.note) + '</span>';
+  if (down && !c.ds.stable) tags += '<span class="pill ds">Death saves: ' + c.ds.s + ' passed, ' + c.ds.f + ' failed</span>';
+  if (c.react) tags += '<span class="pill dim">reaction used</span>';
+  if (c.la.max) tags += '<span class="pill dim">Leg. actions ' + c.la.left + '/' + c.la.max + '</span>';
+  if (c.lr.max) tags += '<span class="pill dim">Leg. resistance ' + c.lr.left + '/' + c.lr.max + '</span>';
+
+  const fx = c.fx.filter(f => f.kind !== 'expire').map(f =>
+    '<span><b>' + (f.phase === 'start' ? 'Start' : 'End') + ':</b> ' + esc(fxSummary(f, c)) + (f.rounds != null ? ' (' + f.rounds + ' left)' : '') + '</span>').join('');
 
   let hp;
   if (c.hp === null) hp = '<span class="hp-none">no HP</span>';
@@ -609,12 +1034,12 @@ function rowHTML(c, curId, nextId) {
       (c.max != null ? '<span class="hp-max">/' + c.max + '</span>' : '') +
       (pct !== null ? '<span class="hp-bar"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></span>' : '');
   }
-
-  const label = c.name + ', initiative ' + (c.init === null ? 'not set' : c.init) + ', HP ' + (c.hp === null ? 'not set' : hpText(c)) + (c.id === curId ? ', current turn' : '');
+  const label = c.name + ', initiative ' + (c.init === null ? 'not set' : c.init) + ', HP ' + (c.hp === null ? 'not set' : hpText(c)) +
+    (c.conds.length ? ', ' + c.conds.map(condLabel).join(', ') : '') + (c.id === curId ? ', current turn' : '');
   return '<button type="button" class="' + cls.join(' ') + '" data-id="' + c.id + '" aria-label="' + esc(label) + '">' +
     '<span class="init">' + (c.init === null ? '–' : c.init) + '</span>' +
     '<span class="who"><span class="nameline"><span class="name">' + esc(c.name) + '</span>' + tag + '</span>' +
-    (c.note ? '<span class="note">' + esc(c.note) + '</span>' : '') +
+    (tags ? '<span class="tags">' + tags + '</span>' : '') +
     (fx ? '<span class="fxs">' + fx + '</span>' : '') +
     '</span>' +
     '<span class="hp ' + hpClass + '">' + hp + '</span>' +
@@ -625,7 +1050,6 @@ function render() {
   const order = sorted();
   const up = upcoming(order);
   const curId = state.started ? state.turnId : null;
-
   if (state.started) {
     roundLabel.className = 'round';
     roundLabel.innerHTML = '<span class="r-word">Round</span><span class="r-num">' + state.round + '</span>';
@@ -633,7 +1057,6 @@ function render() {
     roundLabel.className = 'round setup';
     roundLabel.innerHTML = '<span class="r-word">Before combat</span>';
   }
-
   if (!order.length) {
     listEl.innerHTML = '<div class="empty"><p class="empty-title">No combatants yet</p>' +
       '<p>Add your party and this fight’s monsters, enter initiative, then start combat.</p>' +
@@ -641,7 +1064,6 @@ function render() {
   } else {
     listEl.innerHTML = order.map(c => rowHTML(c, curId, state.started && up ? up.c.id : null)).join('');
   }
-
   const main = btnNext.querySelector('.next-main'), sub = btnNext.querySelector('.next-sub');
   if (!up) {
     btnNext.disabled = true;
@@ -657,6 +1079,7 @@ function render() {
     sub.textContent = up.wraps ? up.c.name + ' starts round ' + (state.round + 1) : up.c.name;
   }
   btnBack.disabled = !state.started;
+  renderBanner();
 }
 
 function scrollToCurrent() {
@@ -674,39 +1097,170 @@ function scrollToCurrent() {
   });
 }
 
-/* ================= Reminder banner ================= */
-function showBanner(groups) {
-  if (!groups.length) { hideBanner(); return; }
-  banner.innerHTML = '<div class="banner-scroll">' + groups.map(g =>
-    '<div class="b-group ' + g.phase + '"><div class="b-title">' + esc(g.title) + '</div>' +
-    g.items.map(it =>
-      '<div class="b-item' + (it.expired ? ' expired' : '') + '"><span class="b-text">' + esc(it.text) +
-      (it.counted ? (it.expired ? ' <em>ends now</em>' : ' <em>' + it.left + ' left</em>') : '') + '</span>' +
-      (it.expired ? '' : '<button type="button" class="b-del" data-cid="' + it.cid + '" data-phase="' + it.phase + '" data-fid="' + it.fid + '">Remove</button>') +
-      '</div>').join('') +
-    '</div>').join('') + '</div><button type="button" class="b-ok">Got it</button>';
+/* ---------- Turn popups ---------- */
+function cbtn(act, label, cls, data) {
+  return '<button type="button" class="c-btn ' + (cls || '') + '" data-act="' + act + '"' + (data || '') + '>' + label + '</button>';
+}
+function itemHTML(k, it) {
+  const d = ' data-card="' + k.id + '" data-item="' + it.id + '"';
+  if (it.kind === 'info') return '<div class="c-item info"><div class="c-text">' + esc(it.text) + '</div></div>';
+  const count = it.counted ? (it.expired ? ' <em>last time</em>' : ' <em>' + it.left + ' left</em>') : '';
+  if (it.kind === 'note') {
+    const owner = byId(it.cid);
+    const live = owner && owner.fx.some(f => f.id === it.fx.id);
+    return '<div class="c-item"><div class="c-text">' + esc(it.summary) + count + '</div>' +
+      (live ? '<div class="c-actions">' + cbtn('note-rm', 'Remove reminder', '', d) + '</div>' : '') + '</div>';
+  }
+  if (it.kind === 'ds') {
+    const c = byId(it.cid);
+    if (!c) return '';
+    if (it.status === 'done') return '<div class="c-item"><div class="c-text">Death save</div><div class="c-done">' + esc(it.result) + '</div></div>';
+    return '<div class="c-item"><div class="c-text">' + esc(c.name) + ' makes a death save <em>' + c.ds.s + ' passed, ' + c.ds.f + ' failed</em></div><div class="c-actions">' +
+      cbtn('ds-s', 'Success', 'pass', d) + cbtn('ds-f', 'Failure', 'fail', d) + cbtn('ds-roll', 'Roll or enter d20', '', d) + '</div></div>';
+  }
+  // act
+  const owner = byId(it.cid);
+  const f = it.fx;
+  const prefix = f.affects === 'self' && owner ? owner.name + ': ' : '';
+  if (it.status === 'done') return '<div class="c-item"><div class="c-text">' + esc(prefix + it.summary) + '</div><div class="c-done">✓ ' + esc(it.result) + '</div></div>';
+  let acts;
+  if (f.kind === 'save' && singleTarget(Object.assign({ cid: it.cid }, f))) {
+    acts = cbtn('act-pass', 'Passed', 'pass', d) + cbtn('act-fail', 'Failed', 'fail', d) + cbtn('act-roll', 'Roll or enter', '', d);
+  } else {
+    const label = f.kind === 'damage' ? 'Roll or enter damage' : f.kind === 'heal' ? 'Roll or enter healing' : 'Roll or enter saves';
+    acts = cbtn('act-roll', label, 'go', d);
+  }
+  return '<div class="c-item"><div class="c-text">' + esc(prefix + it.summary) + count + '</div><div class="c-actions">' + acts + '</div></div>';
+}
+function cardHTML(k) {
+  const head = (title, cls) => '<div class="card-head"><div class="card-title">' + esc(title) + '</div>' +
+    '<button type="button" class="card-x" data-act="dismiss" data-card="' + k.id + '" aria-label="Dismiss">×</button></div>';
+  const d = ' data-card="' + k.id + '"';
+  if (k.type === 'turn') return '<div class="card ' + k.phase + '">' + head(k.title) + k.items.map(it => itemHTML(k, it)).join('') + '</div>';
+  if (k.type === 'conc') {
+    const c = byId(k.cid);
+    const cd = c && getCond(c, 'concentrating');
+    if (!cd) return '';
+    return '<div class="card conc">' + head('Concentration check') + '<div class="c-item"><div class="c-text">' + esc(c.name) + ' took ' + k.dmg +
+      ' damage. Con save DC ' + k.dc + ' to keep concentrating' + (cd.spell ? ' on ' + esc(cd.spell) : '') + '.</div><div class="c-actions">' +
+      cbtn('conc-pass', 'Passed', 'pass', d) + cbtn('conc-fail', 'Failed', 'fail', d) + cbtn('conc-roll', 'Roll or enter', '', d) + '</div></div></div>';
+  }
+  if (k.type === 'concEnd') {
+    const live = k.links.filter(l => { const o = byId(l.cid); return o && (l.t === 'cond' ? o.conds.some(x => x.id === l.id) : o.fx.some(x => x.id === l.id)); });
+    const text = k.name + ' is no longer concentrating' + (k.spell ? ' on ' + k.spell : '') + (k.reason ? ' (' + k.reason + ')' : '') + '.';
+    if (!live.length) return '<div class="card conc">' + head('Concentration ended') + '<div class="c-item"><div class="c-text">' + esc(text) + '</div></div></div>';
+    return '<div class="card conc">' + head('Concentration ended') + '<div class="c-item"><div class="c-text">' + esc(text) + ' Remove what it was holding up?</div>' +
+      '<ul class="c-list">' + live.map(l => '<li>' + esc(l.label) + '</li>').join('') + '</ul><div class="c-actions">' +
+      cbtn('cend-rm', 'Remove them', 'go', d) + cbtn('cend-keep', 'Keep them', '', d) + '</div></div></div>';
+  }
+  if (k.type === 'dsHit') {
+    const c = byId(k.cid);
+    const text = c.ds.dead ? c.name + ' took damage at 0 HP and has died.' : c.name + ' took damage at 0 HP: one failed death save added (' + c.ds.f + ' of 3).';
+    return '<div class="card alert">' + head('Damage while down') + '<div class="c-item"><div class="c-text">' + esc(text) + '</div>' +
+      (c.ds.dead ? '' : '<div class="c-actions">' + cbtn('ds-crit', 'It was a crit: add another', 'fail', d) + '</div>') + '</div></div>';
+  }
+  if (k.type === 'info') return '<div class="card">' + head(k.title || 'Note') + '<div class="c-item info"><div class="c-text">' + esc(k.text) + '</div></div></div>';
+  return '';
+}
+function renderBanner() {
+  const cards = [...state.cards].sort((a, b) => (a.type === 'turn') - (b.type === 'turn'));
+  const html = cards.map(cardHTML).join('');
+  if (!html) { banner.hidden = true; banner.innerHTML = ''; return; }
+  const scroller = banner.querySelector('.banner-scroll');
+  const keep = scroller ? scroller.scrollTop : 0;
+  banner.innerHTML = '<div class="banner-scroll">' + html + '</div><button type="button" class="b-ok" data-act="dismiss-all">' + (cards.length > 1 ? 'Dismiss all' : 'Got it') + '</button>';
+  banner.querySelector('.banner-scroll').scrollTop = keep;
   banner.hidden = false;
 }
-function hideBanner() { banner.hidden = true; banner.innerHTML = ''; }
-banner.addEventListener('click', e => {
-  if (e.target.closest('.b-ok')) { hideBanner(); return; }
-  const del = e.target.closest('.b-del');
-  if (!del) return;
-  const c = byId(del.dataset.cid);
-  if (!c) return;
-  const fx = c[del.dataset.phase].find(f => f.id === del.dataset.fid);
-  if (!fx) { del.closest('.b-item').remove(); return; }
-  const before = snap();
-  c[del.dataset.phase] = c[del.dataset.phase].filter(f => f.id !== del.dataset.fid);
-  const item = del.closest('.b-item'), group = item.parentElement;
-  item.remove();
-  if (!group.querySelector('.b-item')) group.remove();
-  if (!banner.querySelector('.b-item')) hideBanner();
-  commit();
-  toast('Removed reminder: ' + fx.text, { undo: before });
-});
 
-/* ================= Toast ================= */
+banner.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const act = b.dataset.act;
+  const cardId = b.dataset.card, itemId = b.dataset.item;
+  const card = state.cards.find(k => k.id === cardId);
+  if (act === 'dismiss-all') { state.cards = []; commit(); return; }
+  if (!card) return;
+  if (act === 'dismiss') { state.cards = state.cards.filter(k => k.id !== cardId); commit(); return; }
+  const before = snap();
+
+  if (act === 'note-rm') {
+    const it = card.items.find(i => i.id === itemId);
+    const owner = it && byId(it.cid);
+    if (!owner) return;
+    owner.fx = owner.fx.filter(f => f.id !== it.fx.id);
+    card.items = card.items.filter(i => i.id !== itemId);
+    commit();
+    toast('Removed reminder: ' + it.summary, { undo: before });
+    return;
+  }
+  if (act === 'act-pass' || act === 'act-fail') {
+    const { item } = findItem(cardId, itemId);
+    if (!item) return;
+    const tid = singleTarget(Object.assign({ cid: item.cid }, item.fx));
+    const res = resolveAct(item, 0, [{ id: tid, outcome: act === 'act-pass' ? 'pass' : 'fail' }]);
+    commit();
+    toast(res + '.', { undo: before });
+    return;
+  }
+  if (act === 'act-roll') { openActResolve(cardId, itemId); return; }
+  if (act === 'ds-s' || act === 'ds-f') {
+    const { item } = findItem(cardId, itemId);
+    const c = item && byId(item.cid);
+    if (!c) return;
+    item.status = 'done';
+    item.result = deathSave(c, act === 'ds-s' ? 'success' : 'failure');
+    commit();
+    toast(item.result, { undo: before });
+    return;
+  }
+  if (act === 'ds-roll') { openDeathSave(cardId, itemId); return; }
+  if (act === 'conc-pass' || act === 'conc-fail') { resolveConc(card, act === 'conc-pass', before); return; }
+  if (act === 'conc-roll') { openConcResolve(cardId); return; }
+  if (act === 'cend-rm') {
+    for (const l of card.links) {
+      const o = byId(l.cid);
+      if (!o) continue;
+      if (l.t === 'cond') removeCond(o, l.id);
+      else o.fx = o.fx.filter(f => f.id !== l.id);
+    }
+    state.cards = state.cards.filter(k => k.id !== cardId);
+    commit();
+    toast('Removed the effects ' + card.name + ' was concentrating on.', { undo: before });
+    return;
+  }
+  if (act === 'cend-keep') {
+    for (const l of card.links) {
+      const o = byId(l.cid);
+      if (!o) continue;
+      const x = l.t === 'cond' ? o.conds.find(cd => cd.id === l.id) : o.fx.find(f => f.id === l.id);
+      if (x) x.concBy = null;
+    }
+    state.cards = state.cards.filter(k => k.id !== cardId);
+    commit();
+    return;
+  }
+  if (act === 'ds-crit') {
+    const c = byId(card.cid);
+    if (!c) return;
+    c.ds.f = Math.min(3, c.ds.f + 1);
+    if (c.ds.f >= 3) c.ds.dead = true;
+    state.cards = state.cards.filter(k => k.id !== cardId);
+    commit();
+    toast(c.ds.dead ? c.name + ' dies.' : poss(c.name) + ' death saves: ' + c.ds.f + ' of 3 failed.', { undo: before });
+  }
+});
+function resolveConc(card, passed, before) {
+  const c = byId(card.cid);
+  state.cards = state.cards.filter(k => k.id !== card.id);
+  if (!c) { commit(); return; }
+  if (passed) { commit(); toast(c.name + ' keeps concentrating.', { undo: before }); return; }
+  endConcentration(c, 'failed the Con save');
+  commit();
+  toast(c.name + ' loses concentration.', { undo: before });
+}
+
+/* ---------- Toast ---------- */
 let toastTimer = null;
 function toast(msg, opts = {}) {
   clearTimeout(toastTimer);
@@ -718,39 +1272,35 @@ function toast(msg, opts = {}) {
       save(); render(); hideToast();
     };
   }
-  toastTimer = setTimeout(hideToast, opts.undo ? 6500 : 3800);
+  toastTimer = setTimeout(hideToast, opts.undo ? 7000 : 4000);
 }
 function hideToast() { clearTimeout(toastTimer); toastEl.hidden = true; toastEl.innerHTML = ''; }
 
 /* ================= Sheets ================= */
 const sheet = $('#sheet'), scrim = $('#scrim');
-let sheetOnClose = null;
 
-function openSheet({ title, body, mount, onClose }) {
+function openSheet({ title, body, mount }) {
+  const wasOpen = sheet.classList.contains('open');
   sheet.innerHTML = '<div class="sheet-head"><div class="grab"></div><h2 id="sheetTitle">' + esc(title) + '</h2>' +
     '<button type="button" class="sheet-done">Done</button></div><div class="sheet-body">' + body + '</div>';
   sheet.setAttribute('aria-labelledby', 'sheetTitle');
   sheet.hidden = false; scrim.hidden = false;
-  void sheet.offsetHeight;
+  if (!wasOpen) void sheet.offsetHeight;
   sheet.classList.add('open'); scrim.classList.add('open');
   document.documentElement.classList.add('sheet-open');
   sheet.querySelector('.sheet-done').onclick = closeSheet;
-  sheetOnClose = onClose || null;
   if (mount) mount(sheet.querySelector('.sheet-body'));
 }
 function closeSheet() {
   if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
   sheet.classList.remove('open'); scrim.classList.remove('open');
   document.documentElement.classList.remove('sheet-open');
-  const fn = sheetOnClose; sheetOnClose = null;
-  if (fn) fn();
   setTimeout(() => {
     if (!sheet.classList.contains('open')) { sheet.hidden = true; scrim.hidden = true; sheet.innerHTML = ''; }
   }, 300);
 }
 scrim.addEventListener('click', closeSheet);
 
-/* Keep sheets above the iOS keyboard and scroll focused fields into view. */
 function syncViewport() {
   const vv = window.visualViewport;
   if (!vv) return;
@@ -763,15 +1313,16 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener('scroll', syncViewport);
 }
 sheet.addEventListener('focusin', e => {
-  if (!e.target.matches('input')) return;
+  if (!e.target.matches('input:not([type=checkbox]), select')) return;
   setTimeout(() => {
     const body = sheet.querySelector('.sheet-body');
     if (!body || !body.contains(e.target)) return;
     const r = e.target.getBoundingClientRect(), b = body.getBoundingClientRect();
-    if (r.bottom > b.bottom - 12 || r.top < b.top + 12) body.scrollTop += (r.top - b.top) - b.height / 3;
+    if (r.bottom > b.bottom - 12 || r.top < b.top + 60) body.scrollTop += (r.top - b.top) - b.height / 3;
   }, 350);
 });
 
+/* ---------- Small components ---------- */
 function stepperHTML(id, val, fmt = fmtMod) {
   return '<div class="stepper" id="' + id + '"><button type="button" data-d="-1" aria-label="Decrease">−</button>' +
     '<output>' + fmt(val) + '</output><button type="button" data-d="1" aria-label="Increase">+</button></div>';
@@ -785,6 +1336,10 @@ function wireStepper(el, get, set, min, max, fmt = fmtMod) {
     el.querySelector('output').textContent = fmt(v);
   });
 }
+function segHTML(id, opts, value, cls) {
+  return '<div class="seg' + (cls ? ' ' + cls : '') + '" id="' + id + '">' +
+    opts.map(([v, l]) => '<button type="button" data-v="' + v + '"' + (v === value ? ' class="on"' : '') + '>' + esc(l) + '</button>').join('') + '</div>';
+}
 function wireSeg(el, onPick) {
   el.addEventListener('click', e => {
     const b = e.target.closest('button[data-v]');
@@ -793,6 +1348,7 @@ function wireSeg(el, onPick) {
     onPick(b.dataset.v);
   });
 }
+function setSeg(el, v) { el.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === v)); }
 function armConfirm(btn, armedLabel, action) {
   const original = btn.textContent;
   let timer = null;
@@ -802,146 +1358,371 @@ function armConfirm(btn, armedLabel, action) {
     timer = setTimeout(() => { btn.classList.remove('armed'); btn.textContent = original; }, 3000);
   });
 }
+function typeOptions(sel, emptyLabel) {
+  return '<option value="">' + esc(emptyLabel) + '</option>' + DTYPES.map(t => '<option value="' + t + '"' + (t === sel ? ' selected' : '') + '>' + cap(t) + '</option>').join('');
+}
+function combatantOptions(sel, emptyLabel, exclude) {
+  return (emptyLabel ? '<option value="">' + esc(emptyLabel) + '</option>' : '') +
+    sorted().filter(o => o.id !== exclude).map(o => '<option value="' + o.id + '"' + (o.id === sel ? ' selected' : '') + '>' + esc(o.name) + '</option>').join('');
+}
+function targetChips(id, selected, exclude) {
+  return '<div class="chips flow" id="' + id + '">' + sorted().filter(o => o.id !== exclude).map(o =>
+    '<button type="button" class="chip' + (selected.has(o.id) ? ' on' : '') + '" data-id="' + o.id + '">' + esc(o.name) + '</button>').join('') + '</div>';
+}
+function wireTargetChips(el, set) {
+  el.addEventListener('click', e => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    const id = b.dataset.id;
+    if (set.has(id)) set.delete(id); else set.add(id);
+    b.classList.toggle('on', set.has(id));
+  });
+}
+function rulesHTML() {
+  return '<details class="rules"><summary>Condition rules</summary><dl>' +
+    CONDS.map(c => '<dt>' + c.l + '</dt><dd>' + esc(c.s) + '</dd>').join('') +
+    '</dl><p class="hint">Paraphrased from the System Reference Document 5.1, available under the Creative Commons Attribution 4.0 license.</p></details>';
+}
 
-/* ---------- Edit combatant ---------- */
+/* A save entry row: type a total from the table, or roll in the app. */
+function saveRowHTML(key) {
+  return '<div class="save-row" data-key="' + key + '"><input class="txt tot" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Total" aria-label="Save total">' +
+    '<button type="button" class="btn secondary sm s-roll">Roll</button>' + segHTML('pf-' + key, [['pass', 'Passed'], ['fail', 'Failed']], null, 'pf') + '</div><p class="verdict" data-verdict="' + key + '"></p>';
+}
+function wireSaveRow(root, key, dc, bonus, onOutcome) {
+  const row = root.querySelector('.save-row[data-key="' + key + '"]');
+  const verdict = root.querySelector('[data-verdict="' + key + '"]');
+  const seg = row.querySelector('.seg');
+  const judge = (total, detail) => {
+    const pass = total >= dc;
+    verdict.textContent = (detail ? detail + ' = ' + total : 'Total ' + total) + (pass ? ', passes DC ' + dc : ', fails DC ' + dc);
+    setSeg(seg, pass ? 'pass' : 'fail');
+    onOutcome(pass ? 'pass' : 'fail');
+  };
+  row.querySelector('.s-roll').addEventListener('click', () => {
+    const r = d20();
+    row.querySelector('.tot').value = r + bonus;
+    judge(r + bonus, 'd20 ' + r + (bonus ? (bonus > 0 ? ' + ' : ' \u2212 ') + Math.abs(bonus) : ''));
+  });
+  row.querySelector('.tot').addEventListener('input', e => {
+    const v = num(e.target.value);
+    if (v === null) { verdict.textContent = ''; return; }
+    judge(v);
+  });
+  wireSeg(seg, v => { onOutcome(v); });
+}
+
+/* ================= Edit combatant ================= */
 function hpNowHTML(c) {
   if (c.hp === null) return '<span class="hpn-none">HP not set. Add it under Details.</span>';
+  let state2 = '';
+  if (c.pc && c.ds.dead) state2 = 'Dead';
+  else if (isOut(c)) state2 = 'Defeated';
+  else if (isDown(c)) state2 = c.ds.stable ? 'Down and stable' : 'Down, making death saves';
   return '<span class="hpn-cur">' + c.hp + '</span>' + (c.max != null ? '<span class="hpn-max">/ ' + c.max + '</span>' : '') +
     (c.temp ? '<span class="hpn-temp">+' + c.temp + ' temporary HP</span>' : '') +
-    (isOut(c) ? '<span class="hpn-state">Defeated</span>' : isDown(c) ? '<span class="hpn-state">Down, making death saves</span>' : '');
+    (state2 ? '<span class="hpn-state">' + state2 + '</span>' : '');
 }
-function fxListHTML(c) {
-  if (!c.start.length && !c.end.length) return '<p class="fx-none">No reminders yet.</p>';
-  const block = (phase, label) => c[phase].length ?
-    '<div class="fx-group"><div class="fx-label">' + label + '</div>' + c[phase].map(f =>
-      '<div class="fx-item"><span>' + esc(f.text) + (f.rounds != null ? '<em>' + f.rounds + ' left</em>' : '') + '</span>' +
-      '<button type="button" data-del="' + phase + ':' + f.id + '">Remove</button></div>').join('') + '</div>' : '';
-  return block('start', 'At the start of their turn') + block('end', 'At the end of their turn');
+function dsBoxHTML(c) {
+  if (!(c.pc && c.hp !== null && c.hp <= 0)) return '';
+  const pips = (kind, n) => [1, 2, 3].map(i => '<button type="button" class="pip ' + kind + (i <= n ? ' on' : '') + '" data-pip="' + kind + '" data-n="' + i + '" aria-label="' + (kind === 's' ? 'Successes' : 'Failures') + ' ' + i + '"></button>').join('');
+  const status = c.ds.dead ? 'Dead' : c.ds.stable ? 'Stable' : 'Making death saves';
+  return '<div class="ds-box"><div class="ci-top"><span class="ci-name">Death saves</span><span class="ds-state">' + status + '</span></div>' +
+    '<div class="ds-row"><span>Successes</span><span class="pips">' + pips('s', c.ds.s) + '</span></div>' +
+    '<div class="ds-row"><span>Failures</span><span class="pips">' + pips('f', c.ds.f) + '</span></div>' +
+    (c.ds.dead || c.ds.stable ? '' : '<button type="button" class="btn secondary wide gap" id="dsRollBtn">Roll or enter a death save</button>') + '</div>';
 }
-function tieNeighbors(c) {
-  if (c.init === null) return { up: null, down: null };
-  const order = sorted();
-  const i = order.findIndex(x => x.id === c.id);
-  const same = x => x && x.init === c.init && x.mod === c.mod;
-  return { up: same(order[i - 1]) ? order[i - 1] : null, down: same(order[i + 1]) ? order[i + 1] : null };
+function legBoxHTML(c) {
+  let h = '';
+  if (c.la.max) h += '<div class="counter"><span>Legendary actions left</span>' + stepperHTML('laLeft', c.la.left, v => v + ' of ' + c.la.max) + '</div>';
+  if (c.lr.max) h += '<div class="counter"><span>Legendary resistance left</span>' + stepperHTML('lrLeft', c.lr.left, v => v + ' of ' + c.lr.max) + '</div>';
+  return h;
+}
+function condItemHTML(c, cd) {
+  const cls = cd.key === 'concentrating' ? ' conc' : INCAP.has(cd.key) ? ' incap' : '';
+  let extra = '';
+  if (cd.key === 'exhaustion') extra = stepperHTML('exh-' + cd.id, cd.level || 1, v => 'Level ' + v + (v >= 6 ? ' (death)' : ''));
+  if (cd.key === 'concentrating') extra = '<input class="txt" data-spell="' + cd.id + '" value="' + esc(cd.spell || '') + '" placeholder="Spell (optional)" autocomplete="off" autocorrect="off" maxlength="40">';
+  return '<div class="cond-item' + cls + '"><div class="ci-top"><div><div class="ci-name">' + esc(COND[cd.key] ? COND[cd.key].l : cd.key) + '</div>' +
+    '<div class="ci-ends">' + esc(condEndsText(c, cd)) + '</div></div>' +
+    '<button type="button" class="mini" data-rmcond="' + cd.id + '">Remove</button></div>' + extra + '</div>';
+}
+function fxMineHTML(c) {
+  const mine = c.fx;
+  if (!mine.length) return '<p class="fx-none">No reminders on ' + esc(poss(c.name)) + ' turn yet.</p>';
+  return '<p class="sub">On ' + esc(poss(c.name)) + ' turn</p>' + mine.map(f =>
+    '<div class="fx-item"><span>' + esc(fxSummary(f, c)) + '<small>' + (f.phase === 'start' ? 'Start of turn' : 'End of turn') +
+    (f.rounds != null ? ', ' + f.rounds + ' left' : '') + (f.skip ? ', skips this turn' : '') + (f.concBy && byId(f.concBy) ? ', ends with ' + esc(poss(byId(f.concBy).name)) + ' concentration' : '') + '</small></span>' +
+    '<button type="button" class="mini" data-rmfx="' + f.id + '">Remove</button></div>').join('');
+}
+function fxOthersHTML(c) {
+  const rows = [];
+  for (const o of state.combatants) {
+    if (o.id === c.id) continue;
+    for (const f of o.fx) {
+      if (f.kind === 'expire' || f.affects !== 'list' || !f.targets.includes(c.id)) continue;
+      rows.push('<div class="fx-item"><span>' + esc(fxSummary(f, o)) + '<small>' + (f.phase === 'start' ? 'Start' : 'End') + ' of ' + esc(poss(o.name)) + ' turn</small></span>' +
+        '<button type="button" class="mini" data-rmtarget="' + o.id + ':' + f.id + '">Remove</button></div>');
+    }
+  }
+  return rows.length ? '<p class="sub gap">From other combatants’ turns</p>' + rows.join('') : '';
+}
+function reminderFormHTML(c) {
+  return '<div class="fx-add">' +
+    segHTML('fKind', [['note', 'Note'], ['save', 'Save'], ['damage', 'Damage'], ['heal', 'Heal']], 'note') +
+    '<input id="fText" class="txt" placeholder="e.g. Bless: +1d4 to attacks and saves" autocomplete="off" autocorrect="off" maxlength="80">' +
+    '<label class="check" id="fHasSaveWrap" hidden><input type="checkbox" id="fHasSave"> Allows a saving throw</label>' +
+    '<div id="fSaveBox" hidden>' + segHTML('fAb', ABILS, 'con') +
+      '<div class="grid2"><label class="field">Save DC<input id="fDc" class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="e.g. 14"></label>' +
+      '<label class="field" id="fPassWrap">On a success<select id="fPass" class="txt"><option value="half">Half damage</option><option value="none">No damage</option><option value="end">No damage, effect ends</option></select></label>' +
+      '<p class="hint first" id="fPassFixed" style="align-self:center">A success ends it.</p></div></div>' +
+    '<div class="grid2" id="fAmtBox" hidden><label class="field">Amount<input id="fAmt" class="txt" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="6d4 or 10"></label>' +
+      '<label class="field" id="fTypeWrap">Damage type<select id="fType" class="txt">' + typeOptions('', 'Untyped') + '</select></label></div>' +
+    '<div class="field"><span>When</span>' + segHTML('fPhase', [['start', 'Start of turn'], ['end', 'End of turn']], 'start') + '</div>' +
+    '<div class="field"><span>Who it affects</span>' + segHTML('fAff', [['self', 'Itself'], ['list', 'Others'], ['choose', 'Ask each time']], 'self') + '</div>' +
+    '<div id="fTargetsWrap" hidden><div id="fTargetsBox"></div><p class="hint">Pick who this happens to on ' + esc(poss(c.name)) + ' turn.</p></div>' +
+    '<div class="grid2 gap"><label class="field">Rounds<input id="fRounds" class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Until removed"></label>' +
+      '<label class="field">Ends with concentration of<select id="fConc" class="txt">' + combatantOptions('', 'No one') + '</select></label></div>' +
+    '<p class="form-msg err" id="fMsg"></p>' +
+    '<button type="button" class="btn primary wide" id="fAdd">Add reminder</button>' +
+    '<p class="hint">The reminder comes up on ' + esc(poss(c.name)) + ' turn. Use Others for things like an engulfed or grappled target that takes damage on this creature’s turn, and Ask each time for auras.</p></div>';
+}
+function wireReminderForm(b, c, after) {
+  let kind = 'note', ab = 'con', phase = 'start', aff = 'self';
+  const targets = new Set();
+  const el = id => $('#' + id, b);
+  const paint = () => {
+    const showSave = kind === 'save' || (kind === 'damage' && el('fHasSave').checked);
+    el('fHasSaveWrap').hidden = kind !== 'damage';
+    el('fSaveBox').hidden = !showSave;
+    el('fPassWrap').hidden = kind !== 'damage';
+    el('fPassFixed').hidden = kind !== 'save';
+    el('fAmtBox').hidden = !(kind === 'damage' || kind === 'heal');
+    el('fTypeWrap').hidden = kind !== 'damage';
+    el('fTargetsWrap').hidden = aff !== 'list';
+    el('fText').placeholder = { note: 'e.g. Bless: +1d4 to attacks and saves', save: 'Label, e.g. Hold Person', damage: 'Label, e.g. Engulfed', heal: 'Label, e.g. Regeneration' }[kind];
+  };
+  const paintTargets = () => {
+    el('fTargetsBox').innerHTML = targetChips('fTargets', targets, c.id);
+    wireTargetChips(el('fTargets'), targets);
+  };
+  paintTargets(); paint();
+  wireSeg(el('fKind'), v => { kind = v; paint(); });
+  wireSeg(el('fAb'), v => { ab = v; });
+  wireSeg(el('fPhase'), v => { phase = v; });
+  wireSeg(el('fAff'), v => { aff = v; paint(); });
+  el('fHasSave').addEventListener('change', paint);
+  el('fAdd').addEventListener('click', () => {
+    const msg = el('fMsg');
+    const text = el('fText').value.trim();
+    const say = t => { msg.textContent = t; };
+    if (kind === 'note' && !text) return say('Type the reminder first.');
+    const f = mkFx({ phase, kind, text, affects: aff, targets: aff === 'list' ? [...targets] : [] });
+    if (aff === 'list' && !f.targets.length) return say('Pick at least one combatant under Others.');
+    const withSave = kind === 'save' || (kind === 'damage' && el('fHasSave').checked);
+    if (withSave) {
+      const dc = num(el('fDc').value);
+      if (dc === null) return say('Enter the save DC.');
+      f.save = { ab, dc, onPass: kind === 'save' ? 'end' : el('fPass').value };
+    }
+    if (kind === 'damage' || kind === 'heal') {
+      const amt = el('fAmt').value.trim();
+      if (!validExpr(amt)) return say('Amount should be a number or dice, like 6d4 or 2d8+3.');
+      f.dmg = { expr: normExpr(amt), type: kind === 'damage' ? el('fType').value : '' };
+    }
+    const r = num(el('fRounds').value);
+    f.rounds = r && r > 0 ? r : null;
+    const concId = el('fConc').value;
+    if (concId) {
+      const caster = byId(concId);
+      if (caster && !isConc(caster)) addCond(caster, 'concentrating');
+      f.concBy = concId;
+    }
+    c.fx.push(f);
+    commit();
+    el('fText').value = ''; el('fDc').value = ''; el('fAmt').value = ''; el('fRounds').value = ''; el('fConc').value = '';
+    targets.clear(); paintTargets();
+    say('');
+    after();
+  });
 }
 
-function openEdit(id) {
+function openEdit(id, tab = 'hp') {
   const c = byId(id);
   if (!c) return;
   let amount = '';
   const numAttrs = 'class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off"';
+  const pane = (name, html) => '<div data-pane="' + name + '"' + (tab === name ? '' : ' hidden') + '>' + html + '</div>';
   const body =
-    '<div class="hp-panel"><div id="hpNow"></div><div class="amount empty" id="amt" aria-live="polite">0</div></div>' +
-    '<div class="keypad" id="keypad">' +
-      [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => '<button type="button" data-k="' + n + '">' + n + '</button>').join('') +
-      '<button type="button" class="k-sm" data-k="C">Clear</button><button type="button" data-k="0">0</button>' +
-      '<button type="button" class="k-sm" data-k="B" aria-label="Delete last digit">⌫</button>' +
-    '</div>' +
-    '<div class="hp-actions" id="hpActions">' +
-      '<button type="button" class="act heal" data-act="heal">Heal</button>' +
-      '<button type="button" class="act temp" data-act="temp">Temp HP</button>' +
-      '<button type="button" class="act dmg" data-act="dmg">Damage</button>' +
-    '</div>' +
-    '<p class="form-msg err" id="hpMsg" hidden></p>' +
-    '<label class="field" style="margin-top:16px">Note<input id="eNote" class="txt" value="' + esc(c.note) + '" placeholder="Condition or short note, e.g. Prone" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60"></label>' +
-    '<h3>Turn reminders</h3>' +
-    '<div id="fxList"></div>' +
-    '<div class="fx-add">' +
-      '<input id="fxText" class="txt" placeholder="e.g. Wis save vs Hold Person, DC 14" autocomplete="off" autocorrect="off" maxlength="80">' +
-      '<div class="seg" id="fxWhen"><button type="button" data-v="start" class="on">Start of turn</button><button type="button" data-v="end">End of turn</button></div>' +
-      '<div class="fx-row2"><label class="field">Rounds<input id="fxRounds" ' + numAttrs + ' placeholder="Until removed"></label>' +
-      '<button type="button" class="btn secondary" id="fxAdd">Add reminder</button></div>' +
-      '<p class="form-msg err" id="fxMsg" hidden></p>' +
-      '<p class="hint">With rounds set, a reminder counts down each time it comes up and removes itself at 0.</p>' +
-    '</div>' +
-    '<h3>Details</h3>' +
-    '<label class="field">Name<input id="eName" class="txt" value="' + esc(c.name) + '" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="40"></label>' +
-    '<div class="seg" id="eSide"><button type="button" data-v="pc"' + (c.pc ? ' class="on"' : '') + '>PC</button><button type="button" data-v="npc"' + (c.pc ? '' : ' class="on"') + '>Monster</button></div>' +
-    '<div class="grid2">' +
-      '<label class="field">Initiative<input id="eInit" ' + numAttrs + ' value="' + (c.init == null ? '' : c.init) + '"></label>' +
-      '<div class="field"><span>Init bonus</span>' + stepperHTML('eMod', c.mod) + '</div>' +
-    '</div>' +
-    '<div class="grid3">' +
-      '<label class="field">Current HP<input id="eHp" ' + numAttrs + ' value="' + (c.hp == null ? '' : c.hp) + '"></label>' +
+    '<div class="tabs">' + segHTML('eTabs', [['hp', 'HP'], ['cond', 'Conditions'], ['fx', 'Reminders'], ['det', 'Details']], tab) + '</div>' +
+    pane('hp',
+      '<div class="hp-panel"><div id="hpNow"></div><div class="amount empty" id="amt" aria-live="polite">0</div></div>' +
+      '<div id="dsBox"></div>' +
+      '<label class="type-row"><span>Damage type</span><select id="dType" class="txt">' + typeOptions('', 'Untyped') + '</select></label>' +
+      '<div class="keypad" id="keypad">' +
+        [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => '<button type="button" data-k="' + n + '">' + n + '</button>').join('') +
+        '<button type="button" class="k-sm" data-k="C">Clear</button><button type="button" data-k="0">0</button>' +
+        '<button type="button" class="k-sm" data-k="B" aria-label="Delete last digit">⌫</button>' +
+      '</div>' +
+      '<div class="hp-actions" id="hpActions">' +
+        '<button type="button" class="act heal" data-act="heal">Heal</button>' +
+        '<button type="button" class="act temp" data-act="temp">Temp HP</button>' +
+        '<button type="button" class="act dmg" data-act="dmg">Damage</button>' +
+      '</div>' +
+      '<p class="form-msg err" id="hpMsg"></p>' +
+      '<label class="menu-item"><span>Reaction used</span><input type="checkbox" class="switch" id="eReact"' + (c.react ? ' checked' : '') + '></label>' +
+      '<p class="hint">Clears itself at the start of ' + esc(poss(c.name)) + ' turn.</p>' +
+      '<div id="legBox"></div>') +
+    pane('cond',
+      '<div id="condActive"></div>' +
+      '<p class="sub" id="condQuickLabel">Tap to add or remove</p>' +
+      '<div class="chips" id="condChips"></div>' +
+      '<button type="button" class="btn secondary wide gap" id="condMore">Add with a save or duration, or to several</button>' +
+      '<label class="field gap">Note<input id="eNote" class="txt" value="' + esc(c.note) + '" placeholder="Anything else, e.g. Hexed" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60"></label>' +
+      rulesHTML()) +
+    pane('fx', '<div id="fxMine"></div><div id="fxOthers"></div><h3>Add a reminder</h3>' + reminderFormHTML(c)) +
+    pane('det',
+      '<label class="field">Name<input id="eName" class="txt" value="' + esc(c.name) + '" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="40"></label>' +
+      segHTML('eSide', [['pc', 'PC'], ['npc', 'Monster']], c.pc ? 'pc' : 'npc') +
+      '<div class="grid2"><label class="field">Initiative<input id="eInit" ' + numAttrs + ' value="' + (c.init == null ? '' : c.init) + '"></label>' +
+      '<div class="field"><span>Init bonus</span>' + stepperHTML('eMod', c.mod) + '</div></div>' +
+      '<div class="grid3"><label class="field">Current HP<input id="eHp" ' + numAttrs + ' value="' + (c.hp == null ? '' : c.hp) + '"></label>' +
       '<label class="field">Max HP<input id="eMax" ' + numAttrs + ' value="' + (c.max == null ? '' : c.max) + '"></label>' +
-      '<label class="field">Temp HP<input id="eTemp" ' + numAttrs + ' value="' + (c.temp || '') + '"></label>' +
-    '</div>' +
-    '<div id="tieBox"></div>' +
-    '<button type="button" class="btn danger" id="eRemove">Remove from combat</button>';
+      '<label class="field">Temp HP<input id="eTemp" ' + numAttrs + ' value="' + (c.temp || '') + '"></label></div>' +
+      '<h3>Saving throw bonuses</h3><p class="hint first" style="margin-bottom:10px">Used when the app rolls a save for ' + esc(c.name) + '.</p>' +
+      '<div class="grid2">' + ABILS.map(([k, l]) => '<div class="field"><span>' + l + '</span>' + stepperHTML('sv-' + k, c.saves[k]) + '</div>').join('') + '</div>' +
+      '<h3>Damage resistances</h3><p class="hint first" style="margin-bottom:10px">Tap a type to cycle through resistant (½), immune, vulnerable (×2) and normal. Typed damage is adjusted automatically.</p>' +
+      '<div class="chips two" id="dmgChips"></div>' +
+      '<h3>Legendary</h3><div class="grid2"><div class="field"><span>Actions per round</span>' + stepperHTML('laMax', c.la.max, String) + '</div>' +
+      '<div class="field"><span>Resistances per day</span>' + stepperHTML('lrMax', c.lr.max, String) + '</div></div>' +
+      '<div id="tieBox"></div>' +
+      '<button type="button" class="btn danger" id="eRemove">Remove from combat</button>');
 
   openSheet({
     title: c.name, body,
     mount(b) {
-      const amtEl = $('#amt', b), hpNow = $('#hpNow', b), hpMsg = $('#hpMsg', b);
-      const paintHp = () => { hpNow.innerHTML = hpNowHTML(c); };
-      const paintAmt = () => { amtEl.textContent = amount || '0'; amtEl.classList.toggle('empty', !amount); };
-      const showHpMsg = m => { hpMsg.textContent = m; hpMsg.hidden = false; };
-      paintHp();
+      const el = idd => $('#' + idd, b);
+      wireSeg(el('eTabs'), v => { $$('[data-pane]', b).forEach(p => { p.hidden = p.dataset.pane !== v; }); b.scrollTop = 0; });
 
-      $('#keypad', b).addEventListener('click', e => {
+      /* ----- HP tab ----- */
+      const amtEl = el('amt'), hpMsg = el('hpMsg');
+      const paintHp = () => { el('hpNow').innerHTML = hpNowHTML(c); el('dsBox').innerHTML = dsBoxHTML(c); };
+      const paintAmt = () => { amtEl.textContent = amount || '0'; amtEl.classList.toggle('empty', !amount); };
+      const paintLeg = () => {
+        el('legBox').innerHTML = legBoxHTML(c);
+        const la = el('laLeft'), lr = el('lrLeft');
+        if (la) wireStepper(la, () => c.la.left, v => { c.la.left = v; commit(); }, 0, c.la.max, v => v + ' of ' + c.la.max);
+        if (lr) wireStepper(lr, () => c.lr.left, v => { c.lr.left = v; commit(); }, 0, c.lr.max, v => v + ' of ' + c.lr.max);
+      };
+      paintHp(); paintLeg();
+      el('keypad').addEventListener('click', e => {
         const btn = e.target.closest('button[data-k]');
         if (!btn) return;
         const k = btn.dataset.k;
         if (k === 'C') amount = '';
         else if (k === 'B') amount = amount.slice(0, -1);
         else if (amount.length < 4) amount = (amount + k).replace(/^0+(?=\d)/, '');
-        hpMsg.hidden = true;
+        hpMsg.textContent = '';
         paintAmt();
       });
-
-      $('#hpActions', b).addEventListener('click', e => {
+      el('hpActions').addEventListener('click', e => {
         const btn = e.target.closest('button[data-act]');
         if (!btn) return;
         const act = btn.dataset.act;
         const n = parseInt(amount || '0', 10);
-        if (act !== 'temp' && !n) { showHpMsg('Enter an amount on the keypad first.'); return; }
-        if (act !== 'temp' && c.hp === null) { showHpMsg('Set Current HP under Details first.'); return; }
+        if (act !== 'temp' && !n) { hpMsg.textContent = 'Enter an amount on the keypad first.'; return; }
+        if (act !== 'temp' && c.hp === null) { hpMsg.textContent = 'Set Current HP under Details first.'; return; }
         const before = snap();
-        const msg = act === 'dmg' ? applyDamage(c, n) : act === 'heal' ? applyHeal(c, n) : applyTemp(c, n);
+        const msg = act === 'dmg' ? dealDamage(c, n, el('dType').value).msg : act === 'heal' ? applyHeal(c, n).msg : applyTemp(c, n);
         commit();
         closeSheet();
         toast(msg, { undo: before });
       });
+      el('dsBox').addEventListener('click', e => {
+        if (e.target.closest('#dsRollBtn')) { openDeathSave(null, null, c.id); return; }
+        const p = e.target.closest('[data-pip]');
+        if (!p) return;
+        const k = p.dataset.pip, n = Number(p.dataset.n);
+        c.ds[k] = c.ds[k] === n ? n - 1 : n;
+        c.ds.dead = c.ds.f >= 3;
+        c.ds.stable = !c.ds.dead && c.ds.s >= 3;
+        commit(); paintHp();
+      });
+      el('eReact').addEventListener('change', e => { c.react = e.target.checked; commit(); });
 
-      $('#eNote', b).addEventListener('input', e => { c.note = e.target.value.trim(); commit(); });
+      /* ----- Conditions tab ----- */
+      const paintConds = () => {
+        const active = [...c.conds].sort((a, b2) => (b2.key === 'concentrating') - (a.key === 'concentrating'));
+        el('condActive').innerHTML = active.map(cd => condItemHTML(c, cd)).join('');
+        active.forEach(cd => {
+          if (cd.key === 'exhaustion') wireStepper(el('exh-' + cd.id), () => cd.level || 1, v => { cd.level = v; commit(); }, 1, 6, v => 'Level ' + v + (v >= 6 ? ' (death)' : ''));
+        });
+        el('condQuickLabel').textContent = active.length ? 'Tap to add or remove' : 'No conditions. Tap to add one.';
+        el('condChips').innerHTML = CONDS.map(cd => '<button type="button" class="chip' + (cd.k === 'concentrating' ? ' conc' : INCAP.has(cd.k) ? ' incap' : '') +
+          (hasCond(c, cd.k) ? ' on' : '') + '" data-cond="' + cd.k + '">' + cd.l + '</button>').join('');
+        paintHp();
+      };
+      paintConds();
+      el('condChips').addEventListener('click', e => {
+        const chip = e.target.closest('[data-cond]');
+        if (!chip) return;
+        const k = chip.dataset.cond;
+        const existing = getCond(c, k);
+        if (existing) removeCond(c, existing.id, { reason: 'removed by hand' });
+        else addCond(c, k);
+        commit(); paintConds();
+      });
+      el('condActive').addEventListener('click', e => {
+        const rm = e.target.closest('[data-rmcond]');
+        if (!rm) return;
+        removeCond(c, rm.dataset.rmcond, { reason: 'removed by hand' });
+        commit(); paintConds();
+      });
+      el('condActive').addEventListener('input', e => {
+        const sp = e.target.dataset && e.target.dataset.spell;
+        if (!sp) return;
+        const cd = c.conds.find(x => x.id === sp);
+        if (cd) { cd.spell = e.target.value.trim(); commit(); }
+      });
+      el('condMore').addEventListener('click', () => openEffect({ targets: [c.id], back: c.id }));
+      el('eNote').addEventListener('input', e => { c.note = e.target.value.trim(); commit(); });
 
-      // Reminders
-      const fxList = $('#fxList', b), fxMsg = $('#fxMsg', b);
-      const paintFx = () => { fxList.innerHTML = fxListHTML(c); };
+      /* ----- Reminders tab ----- */
+      const paintFx = () => { el('fxMine').innerHTML = fxMineHTML(c); el('fxOthers').innerHTML = fxOthersHTML(c); };
       paintFx();
-      fxList.addEventListener('click', e => {
-        const btn = e.target.closest('[data-del]');
-        if (!btn) return;
-        const [phase, fid] = btn.dataset.del.split(':');
-        c[phase] = c[phase].filter(f => f.id !== fid);
+      el('fxMine').addEventListener('click', e => {
+        const rm = e.target.closest('[data-rmfx]');
+        if (!rm) return;
+        c.fx = c.fx.filter(f => f.id !== rm.dataset.rmfx);
+        commit(); paintFx(); paintConds();
+      });
+      el('fxOthers').addEventListener('click', e => {
+        const rm = e.target.closest('[data-rmtarget]');
+        if (!rm) return;
+        const [oid, fid] = rm.dataset.rmtarget.split(':');
+        const o = byId(oid);
+        const f = o && o.fx.find(x => x.id === fid);
+        if (f) {
+          f.targets = f.targets.filter(t => t !== c.id);
+          if (!f.targets.length) o.fx = o.fx.filter(x => x.id !== fid);
+        }
         commit(); paintFx();
       });
-      let fxWhen = 'start';
-      wireSeg($('#fxWhen', b), v => { fxWhen = v; });
-      $('#fxAdd', b).addEventListener('click', () => {
-        const textEl = $('#fxText', b), roundsEl = $('#fxRounds', b);
-        const text = textEl.value.trim();
-        if (!text) { fxMsg.textContent = 'Type the reminder first.'; fxMsg.hidden = false; return; }
-        const r = num(roundsEl.value);
-        c[fxWhen].push({ id: uid(), text, rounds: r && r > 0 ? r : null });
-        textEl.value = ''; roundsEl.value = ''; fxMsg.hidden = true;
-        commit(); paintFx();
-      });
+      wireReminderForm(b, c, () => { paintFx(); paintConds(); });
 
-      // Details
+      /* ----- Details tab ----- */
       const title = $('#sheetTitle');
-      $('#eName', b).addEventListener('input', e => {
+      el('eName').addEventListener('input', e => {
         const v = e.target.value.trim();
         if (v) { c.name = v; title.textContent = v; commit(); }
       });
-      wireSeg($('#eSide', b), v => { c.pc = v === 'pc'; commit(); paintHp(); });
-      const tieBox = $('#tieBox', b);
+      wireSeg(el('eSide'), v => { c.pc = v === 'pc'; commit(); paintHp(); });
+      const tieBox = el('tieBox');
       const paintTies = () => {
         const t = tieNeighbors(c);
         if (!t.up && !t.down) { tieBox.innerHTML = ''; return; }
         const names = [t.up, t.down].filter(Boolean).map(x => esc(x.name)).join(' and ');
-        tieBox.innerHTML = '<h3>Tied initiative</h3><p class="hint" style="margin:0 2px 10px">Tied with ' + names + '. Choose who acts first.</p>' +
+        tieBox.innerHTML = '<h3>Tied initiative</h3><p class="hint first" style="margin-bottom:10px">Tied with ' + names + '. Choose who acts first.</p>' +
           '<div class="grid2"><button type="button" class="btn secondary" data-move="up"' + (t.up ? '' : ' disabled') + '>Act earlier</button>' +
           '<button type="button" class="btn secondary" data-move="down"' + (t.down ? '' : ' disabled') + '>Act later</button></div>';
       };
@@ -955,13 +1736,33 @@ function openEdit(id) {
         const s = c.seq; c.seq = other.seq; other.seq = s;
         commit(); paintTies();
       });
-      $('#eInit', b).addEventListener('input', e => { c.init = num(e.target.value); commit(); paintTies(); });
-      wireStepper($('#eMod', b), () => c.mod, v => { c.mod = v; commit(); paintTies(); }, -10, 20);
-      $('#eHp', b).addEventListener('input', e => { c.hp = num(e.target.value); commit(); paintHp(); });
-      $('#eMax', b).addEventListener('input', e => { c.max = num(e.target.value); commit(); paintHp(); });
-      $('#eTemp', b).addEventListener('input', e => { c.temp = Math.max(0, num(e.target.value) || 0); commit(); paintHp(); });
-
-      armConfirm($('#eRemove', b), 'Tap again to remove', () => {
+      el('eInit').addEventListener('input', e => { c.init = num(e.target.value); commit(); paintTies(); });
+      wireStepper(el('eMod'), () => c.mod, v => { c.mod = v; commit(); paintTies(); }, -10, 20);
+      el('eHp').addEventListener('input', e => { c.hp = num(e.target.value); commit(); paintHp(); });
+      el('eMax').addEventListener('input', e => { c.max = num(e.target.value); commit(); paintHp(); });
+      el('eTemp').addEventListener('input', e => { c.temp = Math.max(0, num(e.target.value) || 0); commit(); paintHp(); });
+      ABILS.forEach(([k]) => wireStepper(el('sv-' + k), () => c.saves[k], v => { c.saves[k] = v; commit(); }, -5, 20));
+      const paintDmg = () => {
+        el('dmgChips').innerHTML = DTYPES.map(t => {
+          const st = c.imm.includes(t) ? 'imm' : c.res.includes(t) ? 'res' : c.vul.includes(t) ? 'vul' : '';
+          const tag = { res: '½', imm: 'immune', vul: '×2' }[st] || '';
+          return '<button type="button" class="chip ' + st + '" data-dt="' + t + '">' + cap(t) + (tag ? '<em>' + tag + '</em>' : '') + '</button>';
+        }).join('');
+      };
+      paintDmg();
+      el('dmgChips').addEventListener('click', e => {
+        const chip = e.target.closest('[data-dt]');
+        if (!chip) return;
+        const t = chip.dataset.dt;
+        const st = c.imm.includes(t) ? 'imm' : c.res.includes(t) ? 'res' : c.vul.includes(t) ? 'vul' : '';
+        c.res = c.res.filter(x => x !== t); c.imm = c.imm.filter(x => x !== t); c.vul = c.vul.filter(x => x !== t);
+        const nextSt = { '': 'res', res: 'imm', imm: 'vul', vul: '' }[st];
+        if (nextSt) c[nextSt].push(t);
+        commit(); paintDmg();
+      });
+      wireStepper(el('laMax'), () => c.la.max, v => { c.la.max = v; c.la.left = v; commit(); paintLeg(); }, 0, 5, String);
+      wireStepper(el('lrMax'), () => c.lr.max, v => { c.lr.max = v; c.lr.left = v; commit(); paintLeg(); }, 0, 5, String);
+      armConfirm(el('eRemove'), 'Tap again to remove', () => {
         const before = snap(), name = c.name;
         removeCombatant(c.id);
         commit();
@@ -971,8 +1772,232 @@ function openEdit(id) {
     }
   });
 }
+function tieNeighbors(c) {
+  if (c.init === null) return { up: null, down: null };
+  const order = sorted();
+  const i = order.findIndex(x => x.id === c.id);
+  const same = x => x && x.init === c.init && x.mod === c.mod;
+  return { up: same(order[i - 1]) ? order[i - 1] : null, down: same(order[i + 1]) ? order[i + 1] : null };
+}
 
-/* ---------- Add combatants ---------- */
+/* ================= Add condition (with duration, save, several targets) ================= */
+function openEffect({ targets = [], back = null }) {
+  const cur = state.started ? state.turnId : null;
+  let key = null, level = 1, ends = 'manual', ab = 'wis', savePhase = 'end', turnPhase = 'end';
+  const picked = new Set(targets);
+  const defWho = cur || targets[0] || '';
+  const body =
+    '<h3 class="first">Condition</h3>' +
+    '<div class="chips" id="xCond">' + CONDS.filter(cd => cd.k !== 'concentrating').map(cd =>
+      '<button type="button" class="chip' + (INCAP.has(cd.k) ? ' incap' : '') + '" data-cond="' + cd.k + '">' + cd.l + '</button>').join('') + '</div>' +
+    '<div class="field gap" id="xLevelWrap" hidden><span>Exhaustion level</span>' + stepperHTML('xLevel', 1, v => 'Level ' + v) + '</div>' +
+    '<h3>Who gets it</h3>' + targetChips('xTargets', picked) +
+    '<h3>How it ends</h3>' +
+    segHTML('xEnds', [['manual', 'Removed'], ['save', 'Save'], ['turn', 'A turn'], ['rounds', 'Rounds']], 'manual') +
+    '<p class="hint first" id="xEndsManual">Stays until you remove it.</p>' +
+    '<div id="xSaveBox" hidden>' + segHTML('xAb', ABILS, 'wis') +
+      '<div class="grid2"><label class="field">Save DC<input id="xDc" class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="e.g. 14"></label>' +
+      '<div class="field"><span>Each target saves at its</span>' + segHTML('xSavePhase', [['end', 'Turn end'], ['start', 'Turn start']], 'end') + '</div></div>' +
+      '<p class="hint first">Each target gets its own save. A success removes the condition from that target.</p></div>' +
+    '<div id="xTurnBox" hidden><div class="grid2"><div class="field"><span>Ends at the</span>' + segHTML('xTurnPhase', [['end', 'End'], ['start', 'Start']], 'end') + '</div>' +
+      '<label class="field">of whose next turn<select id="xTurnWho" class="txt">' + combatantOptions(defWho, '') + '</select></label></div>' +
+      '<p class="hint first">For effects like Stunning Strike: “until the end of your next turn.”</p></div>' +
+    '<div id="xRoundsBox" hidden><div class="grid2"><label class="field">Rounds<input id="xRounds" class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="e.g. 10"></label>' +
+      '<label class="field">Counted on whose turn<select id="xRoundsWho" class="txt">' + combatantOptions(defWho, '') + '</select></label></div>' +
+      '<p class="hint first">It ends at the start of that creature’s turn once the rounds run out. One minute is 10 rounds.</p></div>' +
+    '<h3>Concentration</h3>' +
+    '<label class="field">Ends if this creature stops concentrating<select id="xConc" class="txt">' + combatantOptions('', 'Not tied to concentration') + '</select></label>' +
+    '<label class="field" id="xSpellWrap" hidden>Spell<input id="xSpell" class="txt" autocomplete="off" autocorrect="off" maxlength="40" placeholder="e.g. Hold Person"></label>' +
+    '<p class="form-msg err" id="xMsg"></p>' +
+    '<button type="button" class="btn primary wide" id="xAdd">Add condition</button>';
+
+  openSheet({
+    title: 'Add condition', body,
+    mount(b) {
+      const el = idd => $('#' + idd, b);
+      el('xCond').addEventListener('click', e => {
+        const chip = e.target.closest('[data-cond]');
+        if (!chip) return;
+        key = chip.dataset.cond;
+        $$('.chip', el('xCond')).forEach(x => x.classList.toggle('on', x === chip));
+        el('xLevelWrap').hidden = key !== 'exhaustion';
+      });
+      wireStepper(el('xLevel'), () => level, v => { level = v; }, 1, 6, v => 'Level ' + v);
+      wireTargetChips(el('xTargets'), picked);
+      wireSeg(el('xEnds'), v => {
+        ends = v;
+        el('xEndsManual').hidden = v !== 'manual';
+        el('xSaveBox').hidden = v !== 'save';
+        el('xTurnBox').hidden = v !== 'turn';
+        el('xRoundsBox').hidden = v !== 'rounds';
+      });
+      wireSeg(el('xAb'), v => { ab = v; });
+      wireSeg(el('xSavePhase'), v => { savePhase = v; });
+      wireSeg(el('xTurnPhase'), v => { turnPhase = v; });
+      const paintSpell = () => {
+        const caster = byId(el('xConc').value);
+        el('xSpellWrap').hidden = !caster;
+        if (caster) { const cd = getCond(caster, 'concentrating'); el('xSpell').value = cd && cd.spell ? cd.spell : ''; }
+      };
+      el('xConc').addEventListener('change', paintSpell);
+      el('xAdd').addEventListener('click', () => {
+        const say = t => { el('xMsg').textContent = t; };
+        if (!key) return say('Pick a condition.');
+        if (!picked.size) return say('Pick at least one combatant under Who gets it.');
+        let dc = null, rounds = null;
+        if (ends === 'save') { dc = num(el('xDc').value); if (dc === null) return say('Enter the save DC.'); }
+        if (ends === 'rounds') { rounds = num(el('xRounds').value); if (!rounds || rounds < 1) return say('Enter how many rounds.'); }
+        const casterId = el('xConc').value || null;
+        const before = snap();
+        if (casterId) {
+          const caster = byId(casterId);
+          const spell = el('xSpell').value.trim();
+          const cd = getCond(caster, 'concentrating');
+          if (cd && spell && cd.spell && cd.spell.toLowerCase() !== spell.toLowerCase()) endConcentration(caster, 'started concentrating on ' + spell);
+          addCond(caster, 'concentrating', { spell });
+        }
+        const links = [];
+        const ids = sorted().map(o => o.id).filter(id => picked.has(id));
+        for (const tid of ids) {
+          const t = byId(tid);
+          const cd = addCond(t, key, { level, concBy: casterId });
+          links.push({ cid: tid, condId: cd.id });
+          if (ends === 'save') {
+            t.fx.push(mkFx({ phase: savePhase, kind: 'save', text: '', save: { ab, dc, onPass: 'end' }, affects: 'self', condLinks: [{ cid: tid, condId: cd.id }], auto: true }));
+          }
+        }
+        if (ends === 'turn' || ends === 'rounds') {
+          const who = byId(el(ends === 'turn' ? 'xTurnWho' : 'xRoundsWho').value) || byId(ids[0]);
+          const phase = ends === 'turn' ? turnPhase : 'start';
+          const skip = ends === 'turn' && state.started && state.turnId === who.id && phase === 'end' ? 1 : 0;
+          who.fx.push(mkFx({ phase, kind: 'expire', rounds: ends === 'turn' ? 1 : rounds, skip, condLinks: links, auto: true }));
+        }
+        commit();
+        const names = joinNames(namesOf(ids));
+        toast(COND[key].l + ' added to ' + names + '.', { undo: before });
+        if (back && byId(back)) openEdit(back, 'cond'); else closeSheet();
+      });
+    }
+  });
+}
+
+/* ================= Roll-or-enter sheets ================= */
+function openActResolve(cardId, itemId) {
+  const { item } = findItem(cardId, itemId);
+  if (!item || item.status === 'done') return;
+  const card = state.cards.find(k => k.id === cardId);
+  const f = item.fx, owner = byId(item.cid);
+  const cands = (f.affects === 'self' ? [owner] : f.affects === 'list' ? f.targets.map(byId) : sorted().filter(o => o.id !== item.cid && !isOut(o))).filter(Boolean);
+  const ticked = new Set(f.affects === 'choose' ? [] : cands.map(o => o.id));
+  const outcome = {};
+  const hasAmt = f.kind === 'damage' || f.kind === 'heal';
+  const hasSave = f.kind === 'save' || (f.kind === 'damage' && !!f.save);
+  const dice = hasAmt && isDiceExpr(f.dmg.expr);
+  const flat = hasAmt ? flatValue(f.dmg.expr) : null;
+  const title = f.text || (f.kind === 'damage' ? 'Damage' : f.kind === 'heal' ? 'Healing' : AB[f.save.ab] + ' save');
+  const passHelp = !hasSave ? '' : f.kind === 'save' ? 'A success ends it for that target.' :
+    { half: 'A success takes half damage.', none: 'A success takes no damage.', end: 'A success takes no damage and ends the effect for that target.' }[f.save.onPass];
+  const body =
+    '<p class="hint first">' + esc((card && card.phase === 'end' ? 'End' : 'Start') + ' of ' + poss(owner ? owner.name : 'their') + ' turn') + '</p>' +
+    (hasAmt ? '<h3>' + (f.kind === 'damage' ? 'Damage: ' : 'Healing: ') + esc(f.dmg.expr + (f.dmg.type ? ' ' + f.dmg.type : '')) + '</h3>' +
+      '<div class="roll-row"><input id="rAmt" class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Total rolled" value="' + (flat != null ? flat : '') + '">' +
+      (dice ? '<button type="button" class="btn secondary sm" id="rRoll">Roll ' + esc(f.dmg.expr) + '</button>' : '') + '</div>' +
+      '<p class="hint" id="rAmtNote">' + (dice ? 'Roll here, or type what you rolled at the table.' : '') + '</p>' : '') +
+    (hasSave ? '<h3>' + AB[f.save.ab] + ' save, DC ' + f.save.dc + '</h3><p class="hint first">' + passHelp + ' Type each total from the table, or tap Roll to roll with the target’s save bonus.</p>' : '') +
+    '<h3>' + (f.affects === 'choose' ? 'Who is affected?' : 'Affected') + '</h3>' +
+    (cands.length ? cands.map(o =>
+      '<div class="tgt"><label class="tgt-top"><input type="checkbox" data-tick="' + o.id + '"' + (ticked.has(o.id) ? ' checked' : '') + '><span class="tgt-name">' + esc(o.name) + '</span>' +
+      '<span class="tgt-hp">' + (o.hp === null ? '' : hpText(o)) + '</span></label>' + (hasSave ? saveRowHTML(o.id) : '') + '</div>').join('') : '<p class="empty-note">No one to apply this to.</p>') +
+    '<p class="form-msg err" id="rMsg"></p><button type="button" class="btn primary wide" id="rApply">Apply</button>';
+
+  openSheet({
+    title, body,
+    mount(b) {
+      if (dice) $('#rRoll', b).addEventListener('click', () => {
+        const r = rollExpr(f.dmg.expr);
+        $('#rAmt', b).value = r.total;
+        $('#rAmtNote', b).textContent = 'Rolled ' + r.text + '. You can still change the total.';
+      });
+      $$('[data-tick]', b).forEach(cb => cb.addEventListener('change', () => { if (cb.checked) ticked.add(cb.dataset.tick); else ticked.delete(cb.dataset.tick); }));
+      if (hasSave) cands.forEach(o => wireSaveRow(b, o.id, f.save.dc, o.saves[f.save.ab] || 0, v => {
+        outcome[o.id] = v;
+        if (!ticked.has(o.id)) { ticked.add(o.id); const cb = b.querySelector('[data-tick="' + o.id + '"]'); if (cb) cb.checked = true; }
+      }));
+      $('#rApply', b).addEventListener('click', () => {
+        const say = t => { $('#rMsg', b).textContent = t; };
+        let amount = 0;
+        if (hasAmt) { amount = num($('#rAmt', b).value); if (amount === null || amount < 0) return say('Enter the total, or tap Roll.'); }
+        const picks = cands.filter(o => ticked.has(o.id)).map(o => ({ id: o.id, outcome: outcome[o.id] || null }));
+        if (!picks.length) return say('Tick at least one target.');
+        if (hasSave) { const missing = picks.find(p => !p.outcome); if (missing) return say('Choose Passed or Failed for ' + byId(missing.id).name + '.'); }
+        const before = snap();
+        const { item: it } = findItem(cardId, itemId);
+        if (!it) return closeSheet();
+        const res = resolveAct(it, amount, picks);
+        commit();
+        closeSheet();
+        toast(res + '.', { undo: before });
+      });
+    }
+  });
+}
+function openConcResolve(cardId) {
+  const card = state.cards.find(k => k.id === cardId);
+  const c = card && byId(card.cid);
+  if (!c) return;
+  let outcome = null;
+  const cd = getCond(c, 'concentrating');
+  openSheet({
+    title: 'Concentration check',
+    body: '<p class="hint first">' + esc(c.name) + ' took ' + card.dmg + ' damage while concentrating' + (cd && cd.spell ? ' on ' + esc(cd.spell) : '') + '.</p>' +
+      '<h3>Con save, DC ' + card.dc + '</h3><p class="hint first">Type the total from the table, or tap Roll to roll with ' + esc(poss(c.name)) + ' Con save bonus (' + fmtMod(c.saves.con) + ').</p>' +
+      '<div class="tgt">' + saveRowHTML('conc') + '</div><p class="form-msg err" id="rMsg"></p><button type="button" class="btn primary wide" id="rApply">Apply</button>',
+    mount(b) {
+      wireSaveRow(b, 'conc', card.dc, c.saves.con || 0, v => { outcome = v; });
+      $('#rApply', b).addEventListener('click', () => {
+        if (!outcome) { $('#rMsg', b).textContent = 'Choose Passed or Failed, or enter the total.'; return; }
+        const before = snap();
+        const k = state.cards.find(x => x.id === cardId);
+        closeSheet();
+        if (k) resolveConc(k, outcome === 'pass', before);
+      });
+    }
+  });
+}
+function openDeathSave(cardId, itemId, directId) {
+  let cid = directId;
+  if (!cid) { const { item } = findItem(cardId, itemId); cid = item && item.cid; }
+  const c = byId(cid);
+  if (!c) return;
+  openSheet({
+    title: 'Death save',
+    body: '<p class="hint first">' + esc(c.name) + ' has ' + c.ds.s + ' of 3 successes and ' + c.ds.f + ' of 3 failures. 10 or higher succeeds. A 1 counts as two failures. A 20 brings them back with 1 HP.</p>' +
+      '<h3>d20 roll</h3><div class="roll-row"><input id="dsV" class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="What was rolled">' +
+      '<button type="button" class="btn secondary sm" id="dsRoll">Roll d20</button></div><p class="hint" id="dsPrev">Roll here, or type the d20 rolled at the table.</p>' +
+      '<p class="form-msg err" id="rMsg"></p><button type="button" class="btn primary wide" id="rApply">Apply</button>',
+    mount(b) {
+      const prev = () => {
+        const v = num($('#dsV', b).value);
+        $('#dsPrev', b).textContent = v === null || v < 1 || v > 20 ? 'Enter a number from 1 to 20.' :
+          v === 20 ? 'A 20: regains 1 HP.' : v === 1 ? 'A 1: two failures.' : v >= 10 ? 'Success.' : 'Failure.';
+      };
+      $('#dsV', b).addEventListener('input', prev);
+      $('#dsRoll', b).addEventListener('click', () => { $('#dsV', b).value = d20(); prev(); });
+      $('#rApply', b).addEventListener('click', () => {
+        const v = num($('#dsV', b).value);
+        if (v === null || v < 1 || v > 20) { $('#rMsg', b).textContent = 'Enter the d20 result, from 1 to 20.'; return; }
+        const before = snap();
+        const msg = deathSave(c, v);
+        if (cardId) { const { item } = findItem(cardId, itemId); if (item) { item.status = 'done'; item.result = msg; } }
+        commit();
+        closeSheet();
+        toast(msg, { undo: before });
+      });
+    }
+  });
+}
+
+/* ================= Add combatants ================= */
 function numberedNames(base, count) {
   const re = new RegExp('^' + escapeRe(base) + '(?:\\s+(\\d+))?$', 'i');
   let maxN = 0, plain = false;
@@ -984,11 +2009,10 @@ function numberedNames(base, count) {
   const start = Math.max(maxN, plain ? 1 : 0) + 1;
   return Array.from({ length: count }, (_, i) => base + ' ' + (start + i));
 }
-
 function openAdd() {
   let side = 'npc', count = 1, mod = 0;
   const body =
-    '<div class="seg" id="aSide"><button type="button" data-v="pc">PC</button><button type="button" data-v="npc" class="on">Monster</button></div>' +
+    segHTML('aSide', [['pc', 'PC'], ['npc', 'Monster']], 'npc') +
     '<label class="field">Name<input id="aName" class="txt" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="40" placeholder="e.g. Goblin"></label>' +
     '<div class="grid2">' +
       '<label class="field">Max HP<input id="aMax" class="txt" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="7 or 2d6"></label>' +
@@ -1003,8 +2027,7 @@ function openAdd() {
     '<label class="field">Note<input id="aNote" class="txt" autocomplete="off" autocorrect="off" maxlength="60" placeholder="Optional"></label>' +
     '<p class="form-msg" id="aMsg"></p>' +
     '<button type="button" class="btn primary wide" id="aGo">Add</button>' +
-    '<p class="hint">This stays open so you can add the next one. Tap Done when you’re finished. Init bonus also breaks initiative ties.</p>';
-
+    '<p class="hint">This stays open so you can add the next one. Tap Done when you’re finished. Init bonus also breaks initiative ties. Saves, resistances and legendary actions are under Details when you tap a row.</p>';
   openSheet({
     title: 'Add combatant', body,
     mount(b) {
@@ -1024,26 +2047,22 @@ function openAdd() {
       wireSeg($('#aSide', b), v => { side = v; paintSide(); say(''); });
       wireStepper($('#aCount', b), () => count, v => { count = v; }, 1, 20, String);
       wireStepper($('#aMod', b), () => mod, v => { mod = v; }, -10, 20);
-
       $('#aGo', b).addEventListener('click', () => {
         const pc = side === 'pc';
         const nm = name.value.trim();
         if (!nm) { say('Enter a name first.', true); return; }
         const maxRaw = max.value.trim();
-        if (maxRaw && !(pc ? num(maxRaw) !== null : validHpExpr(maxRaw))) {
+        if (maxRaw && !(pc ? num(maxRaw) !== null : validExpr(maxRaw))) {
           say(pc ? 'Max HP should be a number.' : 'Max HP should be a number or dice, like 2d8+2.', true); return;
         }
         const initV = num(init.value);
         const names = pc ? [nm] : numberedNames(nm, count);
         const shared = (!pc && initV === null && !each.checked) ? d20() + mod : null;
         for (const n of names) {
-          const mx = maxRaw ? (pc ? num(maxRaw) : rollHp(maxRaw)) : null;
+          const mx = maxRaw ? (pc ? num(maxRaw) : rollExpr(maxRaw).total || 1) : null;
           const ini = pc ? initV : (initV !== null ? initV : (each.checked ? d20() + mod : shared));
           const hp = pc ? (num(cur.value) !== null ? num(cur.value) : mx) : mx;
-          state.combatants.push({
-            id: uid(), seq: state.nextSeq++, name: n, pc, init: ini, mod,
-            hp, max: mx, temp: 0, note: note.value.trim(), start: [], end: []
-          });
+          state.combatants.push(blank({ name: n, pc, init: ini, mod, hp, max: mx, note: note.value.trim() }));
         }
         commit();
         const who = names.length > 1 ? names[0] + ' to ' + names[names.length - 1] : names[0];
@@ -1057,12 +2076,12 @@ function openAdd() {
   });
 }
 
-/* ---------- Initiative entry ---------- */
+/* ================= Initiative entry ================= */
 function openInit() {
   const list = [...state.combatants].sort((a, b) => a.pc === b.pc ? a.seq - b.seq : (a.pc ? -1 : 1));
   const body = !list.length ? '<p class="empty-note">Add combatants first, then enter their initiative here.</p>' :
     '<button type="button" class="btn secondary wide" id="iRoll">Roll for monsters without initiative</button>' +
-    '<p class="hint">Monsters with the same name share one roll.</p><p class="form-msg" id="iMsg"></p>' +
+    '<p class="hint">Monsters with the same name share one roll. Type any roll from the table into its box.</p><p class="form-msg" id="iMsg"></p>' +
     '<div>' + list.map(c =>
       '<div class="init-row"><span class="ir-name">' + esc(c.name) + '<small>' + (c.pc ? 'PC' : 'Monster') + ', bonus ' + fmtMod(c.mod) + '</small></span>' +
       '<input class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-id="' + c.id + '" value="' + (c.init == null ? '' : c.init) + '" aria-label="Initiative for ' + esc(c.name) + '">' +
@@ -1101,7 +2120,7 @@ function openInit() {
   });
 }
 
-/* ---------- Menu ---------- */
+/* ================= Menu ================= */
 let wakeSentinel = null;
 const canWake = 'wakeLock' in navigator;
 async function acquireWake() {
@@ -1117,32 +2136,41 @@ document.addEventListener('pointerdown', acquireWake, { passive: true });
 function openMenu() {
   const body =
     '<button type="button" class="menu-item" id="mInit">Enter initiative</button>' +
+    '<button type="button" class="menu-item" id="mCond">Add a condition to several combatants</button>' +
     '<button type="button" class="menu-item" id="mNew">New encounter</button>' +
-    '<p class="hint">Removes the monsters and resets the round. PCs keep their HP and notes. Their initiative and reminders are cleared.</p>' +
+    '<p class="hint">Removes the monsters and resets the round. PCs keep their HP, notes and exhaustion, and stay unconscious if they’re at 0 HP. Their initiative, reminders and other conditions are cleared.</p>' +
     (canWake ? '<label class="menu-item"><span>Keep screen awake</span><input type="checkbox" class="switch" id="mWake"' + (state.wake ? ' checked' : '') + '></label>' : '') +
     '<button type="button" class="menu-item danger" id="mClear">Clear everything</button>' +
     '<h3>Tips</h3>' +
-    '<p class="hint">Tap any row to deal damage, heal, change its note, or add turn reminders.</p>' +
-    '<p class="hint">Reminders pop up when you tap Next turn: end-of-turn ones for the creature finishing, then start-of-turn ones for the creature starting. Give a reminder a number of rounds and it counts itself down.</p>' +
+    '<p class="hint first">Tap any row to deal damage, heal, add conditions, or set up turn reminders.</p>' +
+    '<p class="hint">Reminders pop up when you tap Next turn: end-of-turn ones for the creature finishing, then start-of-turn ones for the creature starting. Saves and damage there can be rolled in the app or entered from the table.</p>' +
+    '<p class="hint">A reminder belongs to the creature whose turn sets it off, and can affect itself, other combatants, or whoever you choose each time. That covers things like an engulfing cube or a fire aura.</p>' +
+    '<p class="hint">Concentrating creatures have a violet ring. Damage to them brings up a concentration check, and effects tied to their concentration can be removed in one tap when it ends.</p>' +
     '<p class="hint">Monsters at 0 HP are skipped. PCs at 0 HP still get a turn for death saves.</p>' +
-    '<p class="hint">Back undoes the last Next turn, including reminder countdowns. HP changes stay as they are.</p>' +
+    '<p class="hint">Back undoes the last Next turn, including reminder countdowns and conditions that ended. HP changes stay as they are.</p>' +
     '<p class="hint">Everything saves on this device as you go.</p>';
   openSheet({
     title: 'Menu', body,
     mount(b) {
-      $('#mInit', b).addEventListener('click', () => { closeSheet(); setTimeout(openInit, 320); });
+      $('#mInit', b).addEventListener('click', () => openInit());
+      $('#mCond', b).addEventListener('click', () => openEffect({}));
       armConfirm($('#mNew', b), 'Tap again to start a new encounter', () => {
         const before = snap();
-        state.combatants = state.combatants.filter(c => c.pc);
-        state.combatants.forEach(c => { c.init = null; c.start = []; c.end = []; });
-        state.round = 1; state.started = false; state.turnId = null; state.history = [];
-        hideBanner(); commit(); closeSheet();
+        const removed = state.combatants.filter(c => !c.pc).map(c => c.id);
+        removed.forEach(id => { state.combatants = state.combatants.filter(c => c.id !== id); });
+        state.combatants.forEach(c => {
+          c.init = null; c.fx = []; c.react = false;
+          c.conds = c.conds.filter(cd => cd.key === 'exhaustion' || (c.hp !== null && c.hp <= 0 && (cd.key === 'unconscious' || cd.key === 'prone')));
+          c.conds.forEach(cd => { cd.concBy = null; });
+        });
+        state.round = 1; state.started = false; state.turnId = null; state.history = []; state.cards = [];
+        commit(); closeSheet();
         toast('New encounter. Add the monsters, then enter initiative.', { undo: before });
       });
       armConfirm($('#mClear', b), 'Tap again to clear everything', () => {
         const before = snap();
         state = Object.assign(fresh(), { wake: state.wake });
-        hideBanner(); commit(); closeSheet();
+        commit(); closeSheet();
         toast('Cleared everything.', { undo: before });
       });
       const wake = $('#mWake', b);
@@ -1175,9 +2203,9 @@ $('#btnMenu').addEventListener('click', openMenu);
 if ('ResizeObserver' in window) {
   new ResizeObserver(() => document.documentElement.style.setProperty('--dock-h', dock.offsetHeight + 'px')).observe(dock);
 }
-
 window.addEventListener('storage', e => { if (e.key === STORE_KEY) { state = load(); render(); } });
 
+save();
 render();
 syncViewport();
 scrollToCurrent();
