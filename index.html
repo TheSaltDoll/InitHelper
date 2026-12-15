@@ -407,6 +407,14 @@ select.txt {
 .enc-when { margin-top: 2px; font-size: 13px; color: var(--mist); }
 .enc .c-actions { margin-top: 10px; gap: 8px; }
 .enc .btn.del { color: #f1a59d; }
+.more { margin: 4px 0 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.more summary { font: 600 17px/22px var(--serif); cursor: pointer; padding: 11px 0; }
+.more summary small { font: 500 13px var(--sans); color: var(--mist); margin-left: 4px; }
+.more[open] { padding-bottom: 14px; }
+.more[open] > div > .field:first-child { margin-top: 4px; }
+.started { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 10px 12px; border-radius: 14px; background: #171c29; border: 1px solid var(--line); }
+.started p { margin: 0; flex: 1; font-size: 14px; line-height: 1.4; color: #c9d0df; }
+.started .btn { flex: none; }
 .spare { margin: 0 0 18px; padding: 12px; border-radius: 14px; background: #171c29; border: 1px solid var(--line); }
 .spare .menu-item.danger { margin-top: 10px; }
 .txt.area { height: 260px; padding: 10px 12px; resize: none; font: 16px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
@@ -494,7 +502,8 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function fresh() {
-  return { v: 2, combatants: [], round: 1, started: false, turnId: null, cursor: null, acted: [], nextSeq: 1, history: [], wake: false, cards: [], customs: [], encounters: [] };
+  return { v: 2, combatants: [], round: 1, started: false, turnId: null, cursor: null, acted: [], nextSeq: 1, history: [], wake: false, cards: [], customs: [], encounters: [],
+    initEach: true };  // remembered: roll each monster's initiative separately (true) or one roll per kind
 }
 function mkFx(o) {
   return Object.assign({ id: uid(), phase: 'start', kind: 'note', text: '', save: null, dmg: null, affects: 'self', targets: [], rounds: null, skip: 0, condLinks: [], auto: false, concBy: null }, o);
@@ -516,6 +525,8 @@ function normC(c) {
   c.conds = Array.isArray(c.conds) ? c.conds.filter(isObj) : [];
   c.id = c.id || uid();
   c.name = c.name == null ? '' : String(c.name);
+  // A monster's HP dice (e.g. "2d6"), kept so a saved encounter can roll fresh HP when it starts
+  c.hpDice = typeof c.hpDice === 'string' && isDiceExpr(c.hpDice) ? normExpr(c.hpDice) : null;
   c.saves = Object.assign({ str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 }, c.saves || {});
   ['res', 'imm', 'vul'].forEach(k => { c[k] = Array.isArray(c[k]) ? c[k] : []; });
   c.react = !!c.react;
@@ -539,6 +550,7 @@ function normalize(s) {
     (k.type !== 'turn' || Array.isArray(k.items)) && (k.type !== 'concEnd' || Array.isArray(k.links)));
   st.customs = st.customs.filter(x => typeof x.name === 'string');
   st.combatants.forEach(normC);
+  st.initEach = st.initEach !== false;
   st.encounters = st.encounters.filter(e => typeof e.name === 'string' && Array.isArray(e.monsters));
   st.encounters.forEach(e => {
     e.id = e.id || uid();
@@ -1585,6 +1597,43 @@ function wireSaveRow(root, key, dc, bonus, onOutcome) {
 }
 
 /* ================= Edit combatant ================= */
+/* Save bonuses, damage resistances and legendary counts: the same controls in Add combatant
+   (for a group about to be added) and under Details (for one combatant). t holds saves, res,
+   imm, vul, la and lr; onChange runs after every change, onLegendary after a legendary count. */
+const freshStats = () => ({ saves: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 }, res: [], imm: [], vul: [], la: { max: 0, left: 0 }, lr: { max: 0, left: 0 } });
+function statsHTML(t, saveHint) {
+  return '<h3>Saving throw bonuses</h3><p class="hint first" style="margin-bottom:10px">' + esc(saveHint) + '</p>' +
+    '<div class="grid2">' + ABILS.map(([k, l]) => '<div class="field"><span>' + l + '</span>' + stepperHTML('sv-' + k, t.saves[k]) + '</div>').join('') + '</div>' +
+    '<h3>Damage resistances</h3><p class="hint first" style="margin-bottom:10px">Tap a type to cycle through resistant (½), immune, vulnerable (×2) and normal. Typed damage is adjusted automatically.</p>' +
+    '<div class="chips two" id="dmgChips"></div>' +
+    '<h3>Legendary</h3><div class="grid2"><div class="field"><span>Actions per round</span>' + stepperHTML('laMax', t.la.max, String) + '</div>' +
+    '<div class="field"><span>Resistances per day</span>' + stepperHTML('lrMax', t.lr.max, String) + '</div></div>';
+}
+function wireStats(root, t, onChange, onLegendary) {
+  const el = id => $('#' + id, root);
+  ABILS.forEach(([k]) => wireStepper(el('sv-' + k), () => t.saves[k], v => { t.saves[k] = v; onChange(); }, -5, 20));
+  const kindOfDmg = d => t.imm.includes(d) ? 'imm' : t.res.includes(d) ? 'res' : t.vul.includes(d) ? 'vul' : '';
+  const paintDmg = () => {
+    el('dmgChips').innerHTML = DTYPES.map(d => {
+      const st = kindOfDmg(d), tag = { res: '½', imm: 'immune', vul: '×2' }[st] || '';
+      return '<button type="button" class="chip ' + st + '" data-dt="' + d + '">' + cap(d) + (tag ? '<em>' + tag + '</em>' : '') + '</button>';
+    }).join('');
+  };
+  paintDmg();
+  el('dmgChips').addEventListener('click', e => {
+    const chip = e.target.closest('[data-dt]');
+    if (!chip) return;
+    const d = chip.dataset.dt, st = kindOfDmg(d);
+    t.res = t.res.filter(x => x !== d); t.imm = t.imm.filter(x => x !== d); t.vul = t.vul.filter(x => x !== d);
+    const nextSt = { '': 'res', res: 'imm', imm: 'vul', vul: '' }[st];
+    if (nextSt) t[nextSt].push(d);
+    onChange(); paintDmg();
+  });
+  const legend = () => { onChange(); if (onLegendary) onLegendary(); };
+  wireStepper(el('laMax'), () => t.la.max, v => { t.la.max = v; t.la.left = v; legend(); }, 0, 5, String);
+  wireStepper(el('lrMax'), () => t.lr.max, v => { t.lr.max = v; t.lr.left = v; legend(); }, 0, 5, String);
+}
+
 function hpNowHTML(c) {
   if (c.hp === null) return '<span class="hpn-none">HP not set. Add it under Details.</span>';
   let state2 = '';
@@ -1766,12 +1815,9 @@ function openEdit(id, tab = 'hp') {
       '<div class="grid3"><label class="field">Current HP<input id="eHp" ' + numAttrs + ' value="' + (c.hp == null ? '' : c.hp) + '"></label>' +
       '<label class="field">Max HP<input id="eMax" ' + numAttrs + ' value="' + (c.max == null ? '' : c.max) + '"></label>' +
       '<label class="field">Temp HP<input id="eTemp" ' + numAttrs + ' value="' + (c.temp || '') + '"></label></div>' +
-      '<h3>Saving throw bonuses</h3><p class="hint first" style="margin-bottom:10px">Used when the app rolls a save for ' + esc(c.name) + '.</p>' +
-      '<div class="grid2">' + ABILS.map(([k, l]) => '<div class="field"><span>' + l + '</span>' + stepperHTML('sv-' + k, c.saves[k]) + '</div>').join('') + '</div>' +
-      '<h3>Damage resistances</h3><p class="hint first" style="margin-bottom:10px">Tap a type to cycle through resistant (½), immune, vulnerable (×2) and normal. Typed damage is adjusted automatically.</p>' +
-      '<div class="chips two" id="dmgChips"></div>' +
-      '<h3>Legendary</h3><div class="grid2"><div class="field"><span>Actions per round</span>' + stepperHTML('laMax', c.la.max, String) + '</div>' +
-      '<div class="field"><span>Resistances per day</span>' + stepperHTML('lrMax', c.lr.max, String) + '</div></div>' +
+      '<div id="eDiceWrap"' + (c.pc ? ' hidden' : '') + '><label class="field">HP dice<input id="eDice" class="txt" value="' + esc(c.hpDice || '') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. 2d6"></label>' +
+        '<p class="hint first" style="margin:-4px 2px 12px">Rolled for fresh HP each time a saved encounter with this monster starts. Leave blank to keep Max HP.</p></div>' +
+      statsHTML(c, 'Used when the app rolls a save for ' + c.name + '.') +
       '<div id="tieBox"></div>' +
       '<button type="button" class="btn danger" id="eRemove">Remove from combat</button>');
 
@@ -1907,7 +1953,7 @@ function openEdit(id, tab = 'hp') {
         const v = e.target.value.trim();
         if (v) { c.name = v; title.textContent = v; commit(); }
       });
-      wireSeg(el('eSide'), v => { c.pc = v === 'pc'; commit(); paintHp(); });
+      wireSeg(el('eSide'), v => { c.pc = v === 'pc'; el('eDiceWrap').hidden = c.pc; commit(); paintHp(); });
       const tieBox = el('tieBox');
       const paintTies = () => {
         const t = tieNeighbors(c);
@@ -1932,27 +1978,8 @@ function openEdit(id, tab = 'hp') {
       el('eHp').addEventListener('input', e => { c.hp = num(e.target.value); commit(); paintHp(); });
       el('eMax').addEventListener('input', e => { c.max = num(e.target.value); commit(); paintHp(); });
       el('eTemp').addEventListener('input', e => { c.temp = Math.max(0, num(e.target.value) || 0); commit(); paintHp(); });
-      ABILS.forEach(([k]) => wireStepper(el('sv-' + k), () => c.saves[k], v => { c.saves[k] = v; commit(); }, -5, 20));
-      const paintDmg = () => {
-        el('dmgChips').innerHTML = DTYPES.map(t => {
-          const st = c.imm.includes(t) ? 'imm' : c.res.includes(t) ? 'res' : c.vul.includes(t) ? 'vul' : '';
-          const tag = { res: '½', imm: 'immune', vul: '×2' }[st] || '';
-          return '<button type="button" class="chip ' + st + '" data-dt="' + t + '">' + cap(t) + (tag ? '<em>' + tag + '</em>' : '') + '</button>';
-        }).join('');
-      };
-      paintDmg();
-      el('dmgChips').addEventListener('click', e => {
-        const chip = e.target.closest('[data-dt]');
-        if (!chip) return;
-        const t = chip.dataset.dt;
-        const st = c.imm.includes(t) ? 'imm' : c.res.includes(t) ? 'res' : c.vul.includes(t) ? 'vul' : '';
-        c.res = c.res.filter(x => x !== t); c.imm = c.imm.filter(x => x !== t); c.vul = c.vul.filter(x => x !== t);
-        const nextSt = { '': 'res', res: 'imm', imm: 'vul', vul: '' }[st];
-        if (nextSt) c[nextSt].push(t);
-        commit(); paintDmg();
-      });
-      wireStepper(el('laMax'), () => c.la.max, v => { c.la.max = v; c.la.left = v; commit(); paintLeg(); }, 0, 5, String);
-      wireStepper(el('lrMax'), () => c.lr.max, v => { c.lr.max = v; c.lr.left = v; commit(); paintLeg(); }, 0, 5, String);
+      el('eDice').addEventListener('input', e => { const v = e.target.value; c.hpDice = isDiceExpr(v) ? normExpr(v) : null; commit(); });
+      wireStats(b, c, commit, paintLeg);
       armConfirm(el('eRemove'), 'Tap again to remove', () => {
         const before = snap(), name = c.name;
         removeCombatant(c.id);
@@ -2295,6 +2322,35 @@ function openDeathSave(cardId, itemId, directId) {
   });
 }
 
+/* ================= Rolling monsters' initiative ================= */
+/* One remembered choice, state.initEach, used everywhere monsters' initiative is rolled (adding
+   them, the Initiative screen, starting a saved encounter): a roll for each monster, or one roll
+   per kind (same name and init bonus). Sharing also joins a kind that already has initiative,
+   so a second wave of goblins acts with the first. */
+const kindOf = c => baseName(c.name).toLowerCase() + '|' + c.mod;
+function rollMonsterInits(list) {
+  const shared = {};
+  if (!state.initEach) {
+    for (const c of state.combatants) {
+      if (c.pc || c.init === null || list.includes(c)) continue;
+      if (!(kindOf(c) in shared)) shared[kindOf(c)] = c.init;
+    }
+  }
+  for (const c of list) {
+    if (state.initEach) { c.init = d20() + c.mod; continue; }
+    const k = kindOf(c);
+    if (!(k in shared)) shared[k] = d20() + c.mod;
+    c.init = shared[k];
+  }
+}
+const EACH_LABEL = 'Roll initiative for each monster separately';
+const eachBoxHTML = (id, label = EACH_LABEL) =>
+  '<label class="check" id="' + id + 'Wrap"><input type="checkbox" id="' + id + '"' + (state.initEach ? ' checked' : '') + '> ' + esc(label) + '</label>';
+function wireEachBox(root, id) {
+  const box = $('#' + id, root);
+  if (box) box.addEventListener('change', () => { state.initEach = box.checked; save(); });
+}
+
 /* ================= Add combatants ================= */
 function numberedNames(base, count) {
   const re = new RegExp('^' + escapeRe(base) + '(?:\\s+(\\d+))?$', 'i');
@@ -2321,15 +2377,16 @@ function openAdd() {
       '<label class="field">Initiative<input id="aInit" class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Blank to roll"></label>' +
       '<div class="field"><span>Init bonus</span>' + stepperHTML('aMod', 0) + '</div>' +
     '</div>' +
-    '<label class="check" id="aEachWrap"><input type="checkbox" id="aEach"> Roll initiative for each one separately</label>' +
+    eachBoxHTML('aEach', 'Roll initiative for each one separately') +
     '<label class="field">Note<input id="aNote" class="txt" autocomplete="off" autocorrect="off" maxlength="60" placeholder="Optional"></label>' +
+    '<details class="more" id="aMore"><summary>More details <small>temp HP, saves, resistances, legendary</small></summary><div id="aMoreBody"></div></details>' +
     '<p class="form-msg" id="aMsg"></p>' +
     '<button type="button" class="btn primary wide" id="aGo">Add</button>' +
-    '<p class="hint">This stays open so you can add the next one. Tap Done when you’re finished. Init bonus also breaks initiative ties. Saves, resistances and legendary actions are under Details when you tap a row.</p>';
+    '<p class="hint">This stays open so you can add the next one. Tap Done when you’re finished. Init bonus also breaks initiative ties. Everything under More details applies to each one added, and can be changed later under Details when you tap a row.</p>';
   openSheet({
     title: 'Add combatant', body,
     mount(b) {
-      const name = $('#aName', b), max = $('#aMax', b), cur = $('#aCur', b), init = $('#aInit', b), note = $('#aNote', b), each = $('#aEach', b), msg = $('#aMsg', b);
+      const name = $('#aName', b), max = $('#aMax', b), cur = $('#aCur', b), init = $('#aInit', b), note = $('#aNote', b), msg = $('#aMsg', b);
       const say = (t, err) => { msg.textContent = t; msg.classList.toggle('err', !!err); };
       const paintSide = () => {
         const pc = side === 'pc';
@@ -2345,6 +2402,17 @@ function openAdd() {
       wireSeg($('#aSide', b), v => { side = v; paintSide(); say(''); });
       wireStepper($('#aCount', b), () => count, v => { count = v; }, 1, 20, String);
       wireStepper($('#aMod', b), () => mod, v => { mod = v; }, -10, 20);
+      wireEachBox(b, 'aEach');
+      // More details: filled into a fresh set for each add, so one monster's details never carry over to the next
+      let extra;
+      const paintMore = () => {
+        extra = freshStats();
+        $('#aMoreBody', b).innerHTML =
+          '<label class="field">Temp HP<input id="aTemp" class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="None"></label>' +
+          statsHTML(extra, 'Used when the app rolls a save for them.');
+        wireStats($('#aMoreBody', b), extra, () => {});
+      };
+      paintMore();
       $('#aGo', b).addEventListener('click', () => {
         const pc = side === 'pc';
         const nm = name.value.trim();
@@ -2354,32 +2422,39 @@ function openAdd() {
           say(pc ? 'Max HP should be a number.' : 'Max HP should be a number or dice, like 2d8+2.', true); return;
         }
         const initV = num(init.value);
+        const temp = Math.max(0, num($('#aTemp', b).value) || 0);
         const names = pc ? [nm] : numberedNames(nm, count);
-        const shared = (!pc && initV === null && !each.checked) ? d20() + mod : null;
-        for (const n of names) {
+        const added = names.map(n => {
           const mx = maxRaw ? (pc ? num(maxRaw) : rollExpr(maxRaw).total || 1) : null;
-          const ini = pc ? initV : (initV !== null ? initV : (each.checked ? d20() + mod : shared));
           const hp = pc ? (num(cur.value) !== null ? num(cur.value) : mx) : mx;
-          state.combatants.push(blank({ name: n, pc, init: ini, mod, hp, max: mx, note: note.value.trim() }));
-        }
+          return blank(Object.assign(clone(extra), { name: n, pc, init: initV, mod, hp, max: mx, temp, note: note.value.trim(),
+            hpDice: !pc && isDiceExpr(maxRaw) ? normExpr(maxRaw) : null }));
+        });
+        state.combatants.push(...added);
+        if (!pc && initV === null) rollMonsterInits(added);
         commit();
         const who = names.length > 1 ? names[0] + ' to ' + names[names.length - 1] : names[0];
-        let extra = '';
-        if (!pc && initV === null) extra = shared !== null ? ', initiative ' + shared : ', initiative rolled for each';
-        say('Added ' + who + extra + '.');
-        name.value = ''; max.value = ''; cur.value = ''; init.value = ''; note.value = ''; each.checked = false;
+        let rolled = '';
+        if (!pc && initV === null) rolled = new Set(added.map(c => c.init)).size === 1 ? ', initiative ' + added[0].init : ', initiative rolled for each';
+        say('Added ' + who + rolled + '.');
+        name.value = ''; max.value = ''; cur.value = ''; init.value = ''; note.value = '';
         count = 1; $('#aCount output', b).textContent = '1';
+        paintMore();
       });
     }
   });
 }
 
 /* ================= Initiative entry ================= */
-function openInit() {
+/* started: { name, count, undo } when a saved encounter has just been started, to say so and offer Undo */
+function openInit(started) {
   const list = [...state.combatants].sort((a, b) => a.pc === b.pc ? a.seq - b.seq : (a.pc ? -1 : 1));
   const body = !list.length ? '<p class="empty-note">Add combatants first, then enter their initiative here.</p>' :
+    (started ? '<div class="started"><p>Started ' + esc(started.name) + ': rolled HP and initiative for ' + monstersWord(started.count) +
+      '. Type in the PCs’ initiative, then tap Done and Start combat.</p><button type="button" class="btn secondary sm" id="iUndo">Undo</button></div>' : '') +
     '<button type="button" class="btn secondary wide" id="iRoll">Roll for monsters without initiative</button>' +
-    '<p class="hint">Monsters with the same name share one roll. Type any roll from the table into its box.</p><p class="form-msg" id="iMsg"></p>' +
+    eachBoxHTML('iEach') +
+    '<p class="hint first">Untick it to give monsters with the same name and bonus one shared roll. Type any roll from the table into its box.</p><p class="form-msg" id="iMsg"></p>' +
     '<div>' + list.map(c =>
       '<div class="init-row"><span class="ir-name">' + esc(c.name) + '<small>' + (c.pc ? 'PC' : 'Monster') + ', bonus ' + fmtMod(c.mod) + '</small></span>' +
       '<input class="txt" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-id="' + c.id + '" value="' + (c.init == null ? '' : c.init) + '" aria-label="Initiative for ' + esc(c.name) + '">' +
@@ -2388,6 +2463,7 @@ function openInit() {
     title: 'Initiative', body,
     mount(b) {
       const setField = c => { const inp = b.querySelector('input[data-id="' + c.id + '"]'); if (inp) inp.value = c.init == null ? '' : c.init; };
+      wireEachBox(b, 'iEach');
       b.addEventListener('input', e => {
         const id = e.target.dataset && e.target.dataset.id;
         if (!id) return;
@@ -2402,16 +2478,15 @@ function openInit() {
           return;
         }
         if (e.target.closest('#iRoll')) {
-          const rolls = {};
-          let n = 0;
-          for (const c of state.combatants) {
-            if (c.pc || c.init !== null) continue;
-            const key = baseName(c.name).toLowerCase() + '|' + c.mod;
-            if (!(key in rolls)) rolls[key] = d20() + c.mod;
-            c.init = rolls[key]; setField(c); n++;
-          }
+          const todo = state.combatants.filter(c => !c.pc && c.init === null);
+          rollMonsterInits(todo);
+          todo.forEach(setField);
           commit();
-          $('#iMsg', b).textContent = n ? 'Rolled for ' + n + (n === 1 ? ' monster.' : ' monsters.') : 'Every monster already has initiative.';
+          $('#iMsg', b).textContent = todo.length ? 'Rolled for ' + monstersWord(todo.length) + '.' : 'Every monster already has initiative.';
+        }
+        if (e.target.closest('#iUndo')) {
+          state = normalize(JSON.parse(started.undo));
+          save(); render(); closeSheet();
         }
       });
     }
@@ -2554,16 +2629,17 @@ function openEncounters() {
   const when = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const listHTML = !state.encounters.length ?
     '<p class="empty-note">No saved encounters yet.</p>' :
+    '<p class="hint first" style="margin-bottom:4px">Start replaces any monsters in the list, rolls HP and initiative for the encounter’s monsters, and opens the Initiative screen for your PCs’ rolls.</p>' +
+    eachBoxHTML('encEach') +
     state.encounters.map(e => '<div class="enc" data-enc="' + e.id + '">' +
       '<div class="enc-name">' + esc(e.name) + '</div>' +
       '<div class="enc-sum">' + esc(encounterSummary(e.monsters)) + '</div>' +
       '<div class="enc-when">' + (e.usedAt ? 'Started ' + esc(when(e.usedAt)) : 'Saved ' + esc(when(e.savedAt))) + '</div>' +
       '<div class="c-actions"><button type="button" class="btn primary sm" data-start>Start</button>' +
-      '<button type="button" class="btn secondary sm" data-add>Add to fight</button>' +
       '<button type="button" class="btn secondary sm del" data-del>Delete</button></div></div>').join('');
   const saveHTML = !monsters.length ?
     '<p class="hint first">Add monsters with + and set them up as usual (HP, saves, resistances, reminders), then come back here to save them as an encounter.</p>' :
-    '<p class="hint first" style="margin-bottom:10px">Saves ' + esc(encounterSummary(monsters)) + ' with their HP, saves, resistances, legendary actions, reminders, conditions and notes. PCs aren’t included, and initiative is left blank to roll when you start it.</p>' +
+    '<p class="hint first" style="margin-bottom:10px">Saves ' + esc(encounterSummary(monsters)) + ' with their HP dice, saves, resistances, legendary actions, reminders, conditions and notes. PCs aren’t included. HP (for monsters added with dice) and initiative are rolled fresh when you start it.</p>' +
     '<label class="field">Name<input id="encName" class="txt" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="40" placeholder="' + esc(encounterSummary(monsters)) + '"></label>' +
     '<label class="check"><input type="checkbox" id="encClear" checked> Remove them from the list after saving</label>' +
     '<button type="button" class="btn primary wide" id="encSave">Save encounter</button>' +
@@ -2572,24 +2648,23 @@ function openEncounters() {
     title: 'Saved encounters',
     body: '<h3 class="first">Ready to use</h3>' + listHTML + '<h3>Save the monsters in the list</h3>' + saveHTML,
     mount(b) {
+      wireEachBox(b, 'encEach');
       $$('.enc', b).forEach(row => {
         const enc = state.encounters.find(e => e.id === row.dataset.enc);
+        // Start: a new encounter with these monsters, fresh HP from their dice, initiative rolled
+        // by the remembered choice, then the Initiative screen for the PCs (with Undo there).
         const start = () => {
           const before = snap();
           clearForNewEncounter();
           const added = placeMonsters(enc);
-          commit(); closeSheet();
-          toast('Started ' + enc.name + ': ' + monstersWord(added.length) + ' added. Enter initiative to begin.', { undo: before });
+          added.forEach(m => { if (m.hpDice) { const r = rollExpr(m.hpDice).total || 1; m.max = r; m.hp = r; } });
+          rollMonsterInits(added);
+          commit();
+          openInit({ name: enc.name, count: added.length, undo: before });
         };
         const startBtn = $('[data-start]', row);
         if (fightOn) armConfirm(startBtn, 'Tap again to replace this fight', start);
         else startBtn.addEventListener('click', start);
-        $('[data-add]', row).addEventListener('click', () => {
-          const before = snap();
-          const added = placeMonsters(enc);
-          commit(); closeSheet();
-          toast('Added ' + enc.name + ' to the fight: ' + monstersWord(added.length) + '. Enter their initiative.', { undo: before });
-        });
         armConfirm($('[data-del]', row), 'Tap again to delete', () => {
           const before = snap();
           state.encounters = state.encounters.filter(e => e !== enc);
@@ -2663,7 +2738,7 @@ function openMenu() {
       });
       armConfirm($('#mClear', b), 'Tap again to clear everything', () => {
         const before = snap();
-        state = Object.assign(fresh(), { wake: state.wake, customs: state.customs, encounters: state.encounters });
+        state = Object.assign(fresh(), { wake: state.wake, customs: state.customs, encounters: state.encounters, initEach: state.initEach });
         commit(); closeSheet();
         toast('Cleared everything. Saved encounters and custom statuses are kept.', { undo: before });
       });

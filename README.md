@@ -28,7 +28,7 @@ Data is saved on the phone as you go. Safari and the home-screen app keep separa
 
 ## Updating
 
-Upload the changed files to GitHub, replacing the old ones, then open the app while online. It loads the newest version straight away, or, on a slow connection, the next time you open it. Data saved by an earlier version carries over. Each new version also changes the `CACHE` name in `sw.js` so phones replace their saved copy: this version is `initiative-helper-v10`, and the next one is `initiative-helper-v11`.
+Upload the changed files to GitHub, replacing the old ones, then open the app while online. It loads the newest version straight away, or, on a slow connection, the next time you open it. Data saved by an earlier version carries over. Each new version also changes the `CACHE` name in `sw.js` so phones replace their saved copy: this version is `initiative-helper-v11`, and the next one is `initiative-helper-v12`.
 
 ### If saved data can't be read
 
@@ -43,7 +43,9 @@ In the rare case that the phone has no room to keep a copy, the app saves nothin
 ## How it works
 
 ### Turn order
-- **Add (+)** adds PCs and monsters. For monsters, enter a count to add Goblin 1, Goblin 2 and so on. Max HP can be a number or dice like `2d8+2`, rolled separately for each one. Leave initiative blank to roll it. A group shares one roll unless you tick the box to roll each separately.
+- **Add (+)** adds PCs and monsters. For monsters, enter a count to add Goblin 1, Goblin 2 and so on. Max HP can be a number or dice like `2d8+2`, rolled separately for each one; the dice are kept with the monster. Leave initiative blank to roll it.
+- **More details** (the fold-out under Note) sets temporary HP, saving throw bonuses, damage resistances, immunities and vulnerabilities, and legendary actions and resistances for everyone being added, so a group of four gets them all at once. It clears after each add.
+- **Roll initiative for each one separately** is ticked to start with. Untick it to give monsters with the same name and bonus one shared roll; a newcomer then joins the initiative of its kind already in the fight. The app remembers your choice and uses it everywhere monsters' initiative is rolled: when adding, on the Initiative screen, and when a saved encounter starts. The same box is on all three screens.
 - **Initiative** lets you type everyone's initiative on one screen or roll for the monsters.
 - **Start combat / Next turn** moves the highlight down the order and wraps to the top, adding one to the round each time.
 - **Back** undoes the last Next turn, including reminder countdowns and conditions that ended. HP changes stay as they are.
@@ -61,7 +63,7 @@ In the rare case that the phone has no room to keep a copy, the app saves nothin
 - **On its turn** (in the Add condition panel) attaches a turn reminder to each target: damage with an optional save, or a note, at the start or end of its turn. The reminder is added with the condition or status and removed whenever it ends: by hand, by a save, when its time runs out, or when the caster's concentration ends. Example: Tasha's Caustic Brew is a custom status with 2d4 acid at the start of the target's turn, tied to the caster's concentration.
 - **Saved custom statuses** remember everything you set: effect, how it ends, the turn reminder, and whether it's a concentration spell. They appear as quick-tap buttons in every Conditions tab, most recent first. A status saved with only a name and effect adds in one tap. Anything more opens the panel filled in, with the caster set to whoever's turn it is, so you can check it before tapping Add. Tapping a status that's already on the combatant removes it.
 - **Reminders:** each reminder is a note, a save, damage or healing, and comes up at the start or end of this creature's turn. It can affect the creature itself, chosen **Others** (an engulfed or grappled target), or **Ask each time** (an aura). Damage can allow a save for half, for no damage, or to end the effect. Set a number of rounds to make it count down and remove itself, and tie it to someone's concentration if it should end with that.
-- **Details:** name, PC or monster, initiative, init bonus (also breaks ties), HP, saving throw bonuses (used when the app rolls a save), damage resistances, immunities and vulnerabilities, legendary actions and resistances, tie order, and Remove from combat.
+- **Details:** name, PC or monster, initiative, init bonus (also breaks ties), HP, HP dice for monsters (rolled for fresh HP when a saved encounter starts), saving throw bonuses (used when the app rolls a save), damage resistances, immunities and vulnerabilities, legendary actions and resistances, tie order, and Remove from combat.
 
 ### Popups when you tap Next turn
 - End-of-turn reminders for the creature finishing, then start-of-turn reminders for the creature starting.
@@ -84,14 +86,12 @@ In the rare case that the phone has no room to keep a copy, the app saves nothin
 ### Saved encounters
 Set up fights before the session and call them up when you need them.
 
-1. **Set one up** in the list as usual: add the monsters with + and give them HP, saves, resistances, legendary actions, reminders (a fire aura, say) and notes.
-2. **Save it:** open **⋯ → Saved encounters**, give it a name (or leave the suggested one) and tap **Save encounter**. Only the monsters are saved, never the PCs. Their initiative is left blank so you roll it at the table. With **Remove them from the list after saving** ticked (the default), the monsters are cleared away, ready for you to set up the next one.
-3. **During the session,** open Saved encounters and tap:
-   - **Start** to begin that fight: it replaces any monsters in the list and resets the round, like New encounter, and your PCs stay. If a fight is under way, it asks you to tap again first. Then enter initiative.
-   - **Add to fight** to bring it in as reinforcements. Names carry on numbering, so a second wave of goblins becomes Goblin 4, Goblin 5 and so on.
+1. **Set one up** in the list as usual: add the monsters with + (HP dice like `2d6`, and More details for saves, resistances and legendary actions), then add any reminders (a fire aura, say) and notes.
+2. **Save it:** open **⋯ → Saved encounters**, give it a name (or leave the suggested one) and tap **Save encounter**. Only the monsters are saved, never the PCs. With **Remove them from the list after saving** ticked (the default), the monsters are cleared away, ready for you to set up the next one.
+3. **During the session,** open Saved encounters and tap **Start**. It replaces any monsters in the list and resets the round, like New encounter, and your PCs stay. It then rolls fresh HP for monsters that have HP dice and initiative for every monster (separately or shared, as the box above the list says), and opens the Initiative screen so you can type in the PCs' rolls. If a fight is under way, Start asks you to tap again first. Undo on the Initiative screen puts things back as they were.
 4. **Delete** an encounter once you've used it. Each one shows when you started it, so you can see which are done.
 
-Saving under a name that's already in the list replaces that encounter. To change one, start it, make your changes, and save it again under the same name. HP is kept as you set it up; dice like 2d6 are rolled once, when you add the monster. Every action here has Undo, and Clear everything keeps your saved encounters.
+Saving under a name that's already in the list replaces that encounter. To change one, start it, make your changes, and save it again under the same name. Monsters added with a plain number for Max HP keep that number; you can give a monster HP dice later under Details. Every action here has Undo, and Clear everything keeps your saved encounters.
 
 ### Menu (⋯)
 - **Add a condition or status to several** opens the Add condition panel with no one picked yet, so you can choose several combatants at once.
