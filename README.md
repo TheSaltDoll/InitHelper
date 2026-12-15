@@ -28,7 +28,7 @@ Data is saved on the phone as you go. Safari and the home-screen app keep separa
 
 ## Updating
 
-Upload the changed files to GitHub, replacing the old ones, then open the app while online. It loads the newest version straight away, or, on a slow connection, the next time you open it. Data saved by an earlier version carries over. Each new version also changes the `CACHE` name in `sw.js` so phones replace their saved copy: this version is `initiative-helper-v9`, and the next one is `initiative-helper-v10`.
+Upload the changed files to GitHub, replacing the old ones, then open the app while online. It loads the newest version straight away, or, on a slow connection, the next time you open it. Data saved by an earlier version carries over. Each new version also changes the `CACHE` name in `sw.js` so phones replace their saved copy: this version is `initiative-helper-v10`, and the next one is `initiative-helper-v11`.
 
 ### If saved data can't be read
 
@@ -81,11 +81,24 @@ In the rare case that the phone has no room to keep a copy, the app saves nothin
 - Massive damage causes instant death.
 - Healing wakes a PC up but leaves them prone.
 
+### Saved encounters
+Set up fights before the session and call them up when you need them.
+
+1. **Set one up** in the list as usual: add the monsters with + and give them HP, saves, resistances, legendary actions, reminders (a fire aura, say) and notes.
+2. **Save it:** open **⋯ → Saved encounters**, give it a name (or leave the suggested one) and tap **Save encounter**. Only the monsters are saved, never the PCs. Their initiative is left blank so you roll it at the table. With **Remove them from the list after saving** ticked (the default), the monsters are cleared away, ready for you to set up the next one.
+3. **During the session,** open Saved encounters and tap:
+   - **Start** to begin that fight: it replaces any monsters in the list and resets the round, like New encounter, and your PCs stay. If a fight is under way, it asks you to tap again first. Then enter initiative.
+   - **Add to fight** to bring it in as reinforcements. Names carry on numbering, so a second wave of goblins becomes Goblin 4, Goblin 5 and so on.
+4. **Delete** an encounter once you've used it. Each one shows when you started it, so you can see which are done.
+
+Saving under a name that's already in the list replaces that encounter. To change one, start it, make your changes, and save it again under the same name. HP is kept as you set it up; dice like 2d6 are rolled once, when you add the monster. Every action here has Undo, and Clear everything keeps your saved encounters.
+
 ### Menu (⋯)
 - **Add a condition or status to several** opens the Add condition panel with no one picked yet, so you can choose several combatants at once.
+- **Saved encounters** (see above), with how many are saved.
 - **New encounter** clears the monsters and keeps PCs' HP, notes and exhaustion. Saved custom status names stay available.
 - **Forget saved custom statuses** empties the quick-tap list. Statuses already on combatants stay.
-- **Clear everything**.
+- **Clear everything** empties the list and resets the round. Saved encounters and custom statuses are kept.
 - **Keep screen awake**, shown only if the phone supports it.
 - **Set-aside data**, shown only when saved data couldn't be read (see above).
 

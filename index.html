@@ -399,6 +399,14 @@ select.txt {
   border-radius: 12px; background: #232a3b; font-weight: 600; text-align: left;
 }
 .menu-item.danger { margin-top: 22px; color: #f1a59d; border: 1px solid #6a2f2b; background: transparent; }
+.menu-count { color: var(--mist); font-variant-numeric: tabular-nums; }
+.enc { padding: 12px 0 14px; border-top: 1px solid var(--line); }
+.enc:first-of-type { border-top: 0; padding-top: 2px; }
+.enc-name { font: 600 18px/1.25 var(--serif); overflow-wrap: anywhere; }
+.enc-sum { margin-top: 3px; font-size: 15px; color: #c9d0df; overflow-wrap: anywhere; }
+.enc-when { margin-top: 2px; font-size: 13px; color: var(--mist); }
+.enc .c-actions { margin-top: 10px; gap: 8px; }
+.enc .btn.del { color: #f1a59d; }
 .spare { margin: 0 0 18px; padding: 12px; border-radius: 14px; background: #171c29; border: 1px solid var(--line); }
 .spare .menu-item.danger { margin-top: 10px; }
 .txt.area { height: 260px; padding: 10px 12px; resize: none; font: 16px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
@@ -486,7 +494,7 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function fresh() {
-  return { v: 2, combatants: [], round: 1, started: false, turnId: null, cursor: null, acted: [], nextSeq: 1, history: [], wake: false, cards: [], customs: [] };
+  return { v: 2, combatants: [], round: 1, started: false, turnId: null, cursor: null, acted: [], nextSeq: 1, history: [], wake: false, cards: [], customs: [], encounters: [] };
 }
 function mkFx(o) {
   return Object.assign({ id: uid(), phase: 'start', kind: 'note', text: '', save: null, dmg: null, affects: 'self', targets: [], rounds: null, skip: 0, condLinks: [], auto: false, concBy: null }, o);
@@ -525,12 +533,20 @@ function normC(c) {
 function normalize(s) {
   const st = Object.assign(fresh(), isObj(s) ? s : {});
   // Drop broken entries one by one rather than losing everything to one bad item.
-  ['combatants', 'history', 'cards', 'customs'].forEach(k => { st[k] = Array.isArray(st[k]) ? st[k].filter(isObj) : []; });
+  ['combatants', 'history', 'cards', 'customs', 'encounters'].forEach(k => { st[k] = Array.isArray(st[k]) ? st[k].filter(isObj) : []; });
   if (st.v !== 2) st.history = [];
   st.cards = st.cards.filter(k => typeof k.type === 'string' &&
     (k.type !== 'turn' || Array.isArray(k.items)) && (k.type !== 'concEnd' || Array.isArray(k.links)));
   st.customs = st.customs.filter(x => typeof x.name === 'string');
   st.combatants.forEach(normC);
+  st.encounters = st.encounters.filter(e => typeof e.name === 'string' && Array.isArray(e.monsters));
+  st.encounters.forEach(e => {
+    e.id = e.id || uid();
+    e.savedAt = Number(e.savedAt) || 0;
+    e.usedAt = Number(e.usedAt) || null;
+    e.monsters = e.monsters.filter(isObj);
+    e.monsters.forEach(m => { normC(m); m.pc = false; });
+  });
   if (!st.started) { st.cursor = null; st.acted = []; }
   else if (!isObj(st.cursor) || !Array.isArray(st.acted)) resyncTurn(st);  // saved before turns tracked these
   else {
@@ -2458,11 +2474,165 @@ function wireSpare(b) {
   });
 }
 
+/* ================= Saved encounters ================= */
+/* An encounter is a self-contained copy of some monsters, set up ahead of time in the list as usual.
+   Saving drops anything they point to outside the group (a PC a reminder targets, someone else's
+   concentration) and clears turn state; using it gives everything new ids, so the same encounter
+   can be added more than once and never clashes with what's already in the fight. */
+function encounterSummary(monsters) {
+  const counts = [];
+  for (const m of monsters) {
+    const b = baseName(m.name);
+    const hit = counts.find(x => x.b === b);
+    if (hit) hit.n++; else counts.push({ b, n: 1 });
+  }
+  return counts.map(x => x.b + (x.n > 1 ? ' ×' + x.n : '')).join(', ');
+}
+function packMonsters(list) {
+  const ids = new Set(list.map(c => c.id));
+  const condIds = new Set();
+  list.forEach(c => c.conds.forEach(cd => condIds.add(cd.id)));
+  return list.map(c => {
+    const m = clone(c);
+    m.init = null; m.react = false; m.ds = { s: 0, f: 0, stable: false, dead: false };
+    m.la.left = m.la.max; m.lr.left = m.lr.max;
+    m.conds.forEach(cd => { if (!ids.has(cd.concBy)) cd.concBy = null; });
+    m.fx = m.fx.filter(f => {
+      f.skip = 0;
+      f.targets = f.targets.filter(t => ids.has(t));
+      f.condLinks = f.condLinks.filter(l => ids.has(l.cid) && condIds.has(l.condId));
+      if (!ids.has(f.concBy)) f.concBy = null;
+      if (f.affects === 'list' && !f.targets.length) return false;
+      if (f.auto && !f.condLinks.length) return false;
+      return true;
+    });
+    return m;
+  });
+}
+function unpackMonsters(monsters) {
+  const list = clone(monsters);
+  const idMap = {}, condMap = {};
+  list.forEach(m => { idMap[m.id] = uid(); m.conds.forEach(cd => { condMap[cd.id] = uid(); }); });
+  const mapId = id => idMap[id] || null;
+  return list.map(m => {
+    m.id = idMap[m.id]; m.seq = state.nextSeq++; m.init = null; m.pc = false;
+    m.conds.forEach(cd => { cd.id = condMap[cd.id]; cd.concBy = mapId(cd.concBy); });
+    m.fx.forEach(f => {
+      f.id = uid();
+      f.targets = f.targets.map(mapId).filter(Boolean);
+      f.condLinks = f.condLinks.map(l => ({ cid: mapId(l.cid), condId: condMap[l.condId] })).filter(l => l.cid && l.condId);
+      f.concBy = mapId(f.concBy);
+    });
+    return normC(m);
+  });
+}
+/* Adds an encounter's monsters to the list, numbering on any name that's already taken (Goblin 4, Goblin 5…). */
+function placeMonsters(enc) {
+  const added = unpackMonsters(enc.monsters);
+  for (const m of added) {
+    if (state.combatants.some(c => c.name.toLowerCase() === m.name.toLowerCase())) m.name = numberedNames(baseName(m.name), 1)[0];
+    state.combatants.push(m);
+  }
+  enc.usedAt = Date.now();
+  return added;
+}
+/* Removes the monsters and resets the round. PCs keep HP, notes and exhaustion, and stay down at 0 HP. */
+function clearForNewEncounter() {
+  state.combatants = state.combatants.filter(c => c.pc);
+  state.combatants.forEach(c => {
+    c.init = null; c.fx = []; c.react = false;
+    c.conds = c.conds.filter(cd => cd.key === 'exhaustion' || (c.hp !== null && c.hp <= 0 && (cd.key === 'unconscious' || cd.key === 'prone')));
+    c.conds.forEach(cd => { cd.concBy = null; });
+  });
+  endCombat(); state.history = []; state.cards = [];
+}
+const monstersWord = n => n + (n === 1 ? ' monster' : ' monsters');
+
+function openEncounters() {
+  const monsters = sorted().filter(c => !c.pc);
+  const fightOn = state.started || monsters.length > 0;  // Start would replace these, so it asks first
+  const when = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const listHTML = !state.encounters.length ?
+    '<p class="empty-note">No saved encounters yet.</p>' :
+    state.encounters.map(e => '<div class="enc" data-enc="' + e.id + '">' +
+      '<div class="enc-name">' + esc(e.name) + '</div>' +
+      '<div class="enc-sum">' + esc(encounterSummary(e.monsters)) + '</div>' +
+      '<div class="enc-when">' + (e.usedAt ? 'Started ' + esc(when(e.usedAt)) : 'Saved ' + esc(when(e.savedAt))) + '</div>' +
+      '<div class="c-actions"><button type="button" class="btn primary sm" data-start>Start</button>' +
+      '<button type="button" class="btn secondary sm" data-add>Add to fight</button>' +
+      '<button type="button" class="btn secondary sm del" data-del>Delete</button></div></div>').join('');
+  const saveHTML = !monsters.length ?
+    '<p class="hint first">Add monsters with + and set them up as usual (HP, saves, resistances, reminders), then come back here to save them as an encounter.</p>' :
+    '<p class="hint first" style="margin-bottom:10px">Saves ' + esc(encounterSummary(monsters)) + ' with their HP, saves, resistances, legendary actions, reminders, conditions and notes. PCs aren’t included, and initiative is left blank to roll when you start it.</p>' +
+    '<label class="field">Name<input id="encName" class="txt" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="40" placeholder="' + esc(encounterSummary(monsters)) + '"></label>' +
+    '<label class="check"><input type="checkbox" id="encClear" checked> Remove them from the list after saving</label>' +
+    '<button type="button" class="btn primary wide" id="encSave">Save encounter</button>' +
+    '<p class="hint">Saving under a name that’s already in the list replaces that encounter. To change one, start it, make your changes, and save it again under the same name.</p>';
+  openSheet({
+    title: 'Saved encounters',
+    body: '<h3 class="first">Ready to use</h3>' + listHTML + '<h3>Save the monsters in the list</h3>' + saveHTML,
+    mount(b) {
+      $$('.enc', b).forEach(row => {
+        const enc = state.encounters.find(e => e.id === row.dataset.enc);
+        const start = () => {
+          const before = snap();
+          clearForNewEncounter();
+          const added = placeMonsters(enc);
+          commit(); closeSheet();
+          toast('Started ' + enc.name + ': ' + monstersWord(added.length) + ' added. Enter initiative to begin.', { undo: before });
+        };
+        const startBtn = $('[data-start]', row);
+        if (fightOn) armConfirm(startBtn, 'Tap again to replace this fight', start);
+        else startBtn.addEventListener('click', start);
+        $('[data-add]', row).addEventListener('click', () => {
+          const before = snap();
+          const added = placeMonsters(enc);
+          commit(); closeSheet();
+          toast('Added ' + enc.name + ' to the fight: ' + monstersWord(added.length) + '. Enter their initiative.', { undo: before });
+        });
+        armConfirm($('[data-del]', row), 'Tap again to delete', () => {
+          const before = snap();
+          state.encounters = state.encounters.filter(e => e !== enc);
+          commit(); closeSheet();
+          toast('Deleted ' + enc.name + '.', { undo: before });
+        });
+      });
+
+      const saveBtn = $('#encSave', b);
+      if (!saveBtn) return;
+      const nameIn = $('#encName', b);
+      let armedFor = null, timer = null;
+      const disarm = () => { armedFor = null; clearTimeout(timer); saveBtn.textContent = 'Save encounter'; };
+      nameIn.addEventListener('input', disarm);
+      saveBtn.addEventListener('click', () => {
+        const typed = nameIn.value.trim() || encounterSummary(monsters);
+        const existing = state.encounters.find(e => e.name.toLowerCase() === typed.toLowerCase());
+        const name = existing ? existing.name : typed;  // replacing keeps the name as it was
+        if (existing && armedFor !== existing.id) {
+          armedFor = existing.id; saveBtn.textContent = 'Tap again to replace ' + existing.name;
+          clearTimeout(timer); timer = setTimeout(disarm, 3000);
+          return;
+        }
+        clearTimeout(timer);
+        const before = snap();
+        const enc = { id: existing ? existing.id : uid(), name, savedAt: Date.now(), usedAt: null, monsters: packMonsters(monsters) };
+        if (existing) state.encounters[state.encounters.indexOf(existing)] = enc; else state.encounters.push(enc);
+        const clearAfter = $('#encClear', b).checked;
+        if (clearAfter) monsters.forEach(m => removeCombatant(m.id));
+        commit(); closeSheet();
+        toast((existing ? 'Replaced ' : 'Saved ') + name + (clearAfter ? ', and removed its monsters from the list.' : '.'), { undo: before });
+      });
+    }
+  });
+}
+
 function openMenu() {
   const body =
     spareHTML() +
     '<button type="button" class="menu-item" id="mInit">Enter initiative</button>' +
     '<button type="button" class="menu-item" id="mCond">Add a condition or status to several</button>' +
+    '<button type="button" class="menu-item" id="mEnc"><span>Saved encounters</span>' +
+      (state.encounters.length ? '<span class="menu-count">' + state.encounters.length + '</span>' : '') + '</button>' +
     '<button type="button" class="menu-item" id="mNew">New encounter</button>' +
     '<p class="hint">Removes the monsters and resets the round. PCs keep their HP, notes and exhaustion, and stay unconscious if they’re at 0 HP. Their initiative, reminders, and other conditions and statuses are cleared.</p>' +
     (canWake ? '<label class="menu-item"><span>Keep screen awake</span><input type="checkbox" class="switch" id="mWake"' + (state.wake ? ' checked' : '') + '></label>' : '') +
@@ -2474,6 +2644,7 @@ function openMenu() {
     '<p class="hint">A reminder belongs to the creature whose turn sets it off, and can affect itself, other combatants, or whoever you choose each time. That covers things like an engulfing cube or a fire aura.</p>' +
     '<p class="hint">Custom statuses (teal) track things that aren\u2019t official conditions, like Bless, Hunter\u2019s Mark or Rage. They work like conditions: several targets at once, a save or a duration, and tied to concentration. Add an On its turn reminder, such as Caustic Brew\u2019s 2d4 acid at the start of its turn, and it is added and removed with the status. Saved statuses remember all of this; tap one to reuse it.</p>' +
     '<p class="hint">Concentrating creatures have a violet ring. Damage to them brings up a concentration check, and effects tied to their concentration can be removed in one tap when it ends.</p>' +
+    '<p class="hint">Saved encounters let you set up fights ahead of time: add the monsters as usual, save them under Saved encounters, then Start one during the session.</p>' +
     '<p class="hint">Monsters at 0 HP are skipped. PCs at 0 HP still get a turn for death saves.</p>' +
     '<p class="hint">Back undoes the last Next turn, including reminder countdowns and conditions that ended. HP changes stay as they are.</p>' +
     '<p class="hint">Everything saves on this device as you go.</p>';
@@ -2483,24 +2654,18 @@ function openMenu() {
       wireSpare(b);
       $('#mInit', b).addEventListener('click', () => openInit());
       $('#mCond', b).addEventListener('click', () => openEffect({}));
+      $('#mEnc', b).addEventListener('click', () => openEncounters());
       armConfirm($('#mNew', b), 'Tap again to start a new encounter', () => {
         const before = snap();
-        const removed = state.combatants.filter(c => !c.pc).map(c => c.id);
-        removed.forEach(id => { state.combatants = state.combatants.filter(c => c.id !== id); });
-        state.combatants.forEach(c => {
-          c.init = null; c.fx = []; c.react = false;
-          c.conds = c.conds.filter(cd => cd.key === 'exhaustion' || (c.hp !== null && c.hp <= 0 && (cd.key === 'unconscious' || cd.key === 'prone')));
-          c.conds.forEach(cd => { cd.concBy = null; });
-        });
-        endCombat(); state.history = []; state.cards = [];
+        clearForNewEncounter();
         commit(); closeSheet();
         toast('New encounter. Add the monsters, then enter initiative.', { undo: before });
       });
       armConfirm($('#mClear', b), 'Tap again to clear everything', () => {
         const before = snap();
-        state = Object.assign(fresh(), { wake: state.wake, customs: state.customs });
+        state = Object.assign(fresh(), { wake: state.wake, customs: state.customs, encounters: state.encounters });
         commit(); closeSheet();
-        toast('Cleared everything.', { undo: before });
+        toast('Cleared everything. Saved encounters and custom statuses are kept.', { undo: before });
       });
       const forget = $('#mForget', b);
       if (forget) armConfirm(forget, 'Tap again to forget them', () => {
