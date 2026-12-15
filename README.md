@@ -28,7 +28,7 @@ Data is saved on the phone as you go. Safari and the home-screen app keep separa
 
 ## Updating
 
-Upload the changed files to GitHub, replacing the old ones, then open the app while online. It loads the newest version straight away, or, on a slow connection, the next time you open it. Data saved by an earlier version carries over. Each new version also changes the `CACHE` name in `sw.js` so phones replace their saved copy: this version is `initiative-helper-v8`, and the next one is `initiative-helper-v9`.
+Upload the changed files to GitHub, replacing the old ones, then open the app while online. It loads the newest version straight away, or, on a slow connection, the next time you open it. Data saved by an earlier version carries over. Each new version also changes the `CACHE` name in `sw.js` so phones replace their saved copy: this version is `initiative-helper-v9`, and the next one is `initiative-helper-v10`.
 
 ### If saved data can't be read
 
@@ -47,6 +47,7 @@ In the rare case that the phone has no room to keep a copy, the app saves nothin
 - **Initiative** lets you type everyone's initiative on one screen or roll for the monsters.
 - **Start combat / Next turn** moves the highlight down the order and wraps to the top, adding one to the round each time.
 - **Back** undoes the last Next turn, including reminder countdowns and conditions that ended. HP changes stay as they are.
+- **Changing initiative mid-combat** (on the Initiative screen or under Details) never skips anyone or gives anyone a second turn. The current turn carries on, and Next goes to whoever was next anyway. A creature whose new place has already passed this round acts there from next round. A combatant added mid-round acts this round only if its place is still to come.
 
 ### A combatant's panel (tap a row)
 - **HP:** use the keypad with **Damage**, **Heal** or **Temp HP**. Pick a damage type to apply resistances automatically. Temporary HP absorbs damage first, and every change shows an Undo button for a few seconds. **Reaction used** clears itself at the start of the creature's turn. Legendary action and resistance counters appear here once they're set under Details.

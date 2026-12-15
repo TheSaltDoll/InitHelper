@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- maximum-scale=1 stops iOS zooming in by itself when a text field is tapped (every field is 16pt or more anyway) -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -192,8 +193,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .card.start .card-title { color: var(--candle-text); }
 .card.conc .card-title { color: #ddd2ff; }
 .card.alert .card-title { color: #ffcdc8; }
-/* 44-point tap area; the negative margins keep the card's layout as it was with a 34-point button */
-.card-x { flex: none; width: 44px; height: 44px; margin: -5px -5px -5px 0; border-radius: 10px; color: var(--mist); font-size: 22px; line-height: 1; }
+/* 44-point tap area; the negative top and bottom margins keep the card's height as it was with a
+   34-point button. No negative side margin: it would stick out and let the popups scroll sideways. */
+.card-x { flex: none; width: 44px; height: 44px; margin: -5px 0; border-radius: 10px; color: var(--mist); font-size: 22px; line-height: 1; }
 .card-x:active { background: #2c3447; }
 .c-item { padding: 7px 0; }
 .c-item + .c-item { border-top: 1px solid #2c3449; }
@@ -484,7 +486,7 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function fresh() {
-  return { v: 2, combatants: [], round: 1, started: false, turnId: null, nextSeq: 1, history: [], wake: false, cards: [], customs: [] };
+  return { v: 2, combatants: [], round: 1, started: false, turnId: null, cursor: null, acted: [], nextSeq: 1, history: [], wake: false, cards: [], customs: [] };
 }
 function mkFx(o) {
   return Object.assign({ id: uid(), phase: 'start', kind: 'note', text: '', save: null, dmg: null, affects: 'self', targets: [], rounds: null, skip: 0, condLinks: [], auto: false, concBy: null }, o);
@@ -529,6 +531,13 @@ function normalize(s) {
     (k.type !== 'turn' || Array.isArray(k.items)) && (k.type !== 'concEnd' || Array.isArray(k.links)));
   st.customs = st.customs.filter(x => typeof x.name === 'string');
   st.combatants.forEach(normC);
+  if (!st.started) { st.cursor = null; st.acted = []; }
+  else if (!isObj(st.cursor) || !Array.isArray(st.acted)) resyncTurn(st);  // saved before turns tracked these
+  else {
+    const k = st.cursor;
+    st.cursor = { init: typeof k.init === 'number' ? k.init : null, mod: Number(k.mod) || 0, seq: Number(k.seq) || 0 };
+    st.acted = st.acted.filter(x => typeof x === 'string');
+  }
   st.v = 2;
   return st;
 }
@@ -622,27 +631,49 @@ function rollExpr(raw) {
 }
 const flatValue = raw => { const s = normExpr(raw); return /^\d+$/.test(s) ? parseInt(s, 10) : null; };
 
-function sorted() {
-  return [...state.combatants].sort((a, b) => {
-    if (a.init !== b.init) {
-      if (a.init === null) return 1;
-      if (b.init === null) return -1;
-      return b.init - a.init;
-    }
-    if (a.mod !== b.mod) return b.mod - a.mod;
-    return a.seq - b.seq;
-  });
-}
-function upcoming(order = sorted()) {
-  if (!order.some(c => !isOut(c))) return null;
-  if (!state.started) return { c: order.find(c => !isOut(c)), wraps: false };
-  const idx = order.findIndex(c => c.id === state.turnId);
-  for (let step = 1; step <= order.length; step++) {
-    const j = idx + step;
-    const c = order[j % order.length];
-    if (!isOut(c)) return { c, wraps: j >= order.length };
+/* Initiative order: initiative (highest first, none last), then init bonus, then seq (manual tie order). */
+function cmpKey(a, b) {
+  if (a.init !== b.init) {
+    if (a.init === null) return 1;
+    if (b.init === null) return -1;
+    return b.init - a.init;
   }
-  return null;
+  if (a.mod !== b.mod) return b.mod - a.mod;
+  return a.seq - b.seq;
+}
+function sorted() { return [...state.combatants].sort(cmpKey); }
+function keyOf(c) { return { init: c.init, mod: c.mod, seq: c.seq }; }
+
+/* Whose turn is next.
+   state.cursor is the place in the order where the current turn started, and state.acted lists
+   who has had a turn this round. Next is the first creature at or after the cursor that hasn't
+   acted; when no one is left, a new round starts at the top. So changing initiative mid-round,
+   even the current creature's, never skips anyone or gives anyone two turns: a creature whose
+   new place has already passed this round acts there from next round. A creature added mid-round
+   acts this round only if its place is still to come, as in the rules. */
+function upcoming(order = sorted()) {
+  const live = order.filter(c => !isOut(c));
+  if (!live.length) return null;
+  if (!state.started) return { c: live[0], wraps: false };
+  const acted = new Set(state.acted), at = state.cursor;
+  const c = live.find(x => !acted.has(x.id) && (!at || cmpKey(x, at) >= 0));
+  return c ? { c, wraps: false } : { c: live[0], wraps: true };
+}
+function startTurnOf(c, wraps) {
+  if (!state.started) { state.started = true; state.round = 1; state.acted = []; }
+  else if (wraps) { state.round += 1; state.acted = []; }
+  state.turnId = c.id;
+  state.cursor = keyOf(c);
+  state.acted.push(c.id);
+}
+function endCombat() { state.started = false; state.turnId = null; state.round = 1; state.cursor = null; state.acted = []; }
+/* Rebuilds cursor and acted from the current turn's place in the order:
+   for saves from before these existed, and for Back without a history record. */
+function resyncTurn(st = state) {
+  const order = [...st.combatants].sort(cmpKey);
+  const i = order.findIndex(c => c.id === st.turnId);
+  st.cursor = i < 0 ? null : keyOf(order[i]);
+  st.acted = i < 0 ? [] : order.slice(0, i + 1).map(c => c.id);
 }
 
 /* ================= Cards (turn popups and alerts) ================= */
@@ -936,16 +967,15 @@ function nextTurn() {
     toast(state.combatants.length ? 'No one can act. Heal someone or add combatants.' : 'Add combatants to start combat.');
     return;
   }
-  const rec = { turnId: state.turnId, round: state.round, started: state.started, log: [], cards: JSON.stringify(state.cards.filter(k => k.type === 'turn')) };
+  const rec = { turnId: state.turnId, round: state.round, started: state.started, cursor: state.cursor, acted: [...state.acted],
+    log: [], cards: JSON.stringify(state.cards.filter(k => k.type === 'turn')) };
   state.cards = state.cards.filter(k => k.type !== 'turn');
   const cur = state.started ? byId(state.turnId) : null;
   if (cur) {
     const items = fireTurn(cur, 'end', rec.log);
     if (items.length) state.cards.push({ id: uid(), type: 'turn', phase: 'end', title: 'End of ' + poss(cur.name) + ' turn', items });
   }
-  if (!state.started) { state.started = true; state.round = 1; }
-  else if (up.wraps) state.round += 1;
-  state.turnId = up.c.id;
+  startTurnOf(up.c, up.wraps);
   const sItems = fireTurn(up.c, 'start', rec.log);
   if (sItems.length) state.cards.push({ id: uid(), type: 'turn', phase: 'start', title: 'Start of ' + poss(up.c.name) + ' turn', items: sItems });
   state.history.push(rec);
@@ -964,6 +994,7 @@ function stepPointerBack() {
     if (!isOut(c)) {
       if (j < 0) state.round = Math.max(1, state.round - 1);
       state.turnId = c.id;
+      resyncTurn();
       return;
     }
   }
@@ -984,8 +1015,12 @@ function prevTurn() {
       else if (e.t === 'la') c.la.left = e.v;
     }
     state.cards = JSON.parse(rec.cards).concat(state.cards.filter(k => k.type !== 'turn'));
-    if (!rec.started) { state.started = false; state.turnId = null; state.round = 1; }
-    else if (byId(rec.turnId)) { state.turnId = rec.turnId; state.round = rec.round; }
+    if (!rec.started) endCombat();
+    else if (byId(rec.turnId)) {
+      state.turnId = rec.turnId; state.round = rec.round;
+      if (isObj(rec.cursor) && Array.isArray(rec.acted)) { state.cursor = rec.cursor; state.acted = rec.acted; }
+      else resyncTurn();  // history saved by an older version
+    }
     else stepPointerBack();
   } else {
     stepPointerBack();
@@ -1001,20 +1036,13 @@ function removeCombatant(id) {
   if (!c) return;
   const concCd = getCond(c, 'concentrating');
   if (state.started && state.turnId === id) {
-    const order = sorted();
-    const idx = order.findIndex(x => x.id === id);
-    let target = null, wrapped = false;
-    for (let step = 1; step < order.length; step++) {
-      const j = idx + step;
-      const x = order[j % order.length];
-      if (!isOut(x)) { target = x; wrapped = j >= order.length; break; }
-    }
-    if (target) { state.turnId = target.id; if (wrapped) state.round += 1; }
-    else { state.started = false; state.turnId = null; state.round = 1; }
+    const up = upcoming(sorted().filter(x => x.id !== id));
+    if (up) startTurnOf(up.c, up.wraps); else endCombat();
     state.history = [];
     state.cards = state.cards.filter(k => k.type !== 'turn');
   }
   state.combatants = state.combatants.filter(x => x.id !== id);
+  state.acted = state.acted.filter(x => x !== id);
   for (const o of state.combatants) {
     o.fx = o.fx.filter(f => {
       f.targets = f.targets.filter(t => t !== id);
@@ -2464,7 +2492,7 @@ function openMenu() {
           c.conds = c.conds.filter(cd => cd.key === 'exhaustion' || (c.hp !== null && c.hp <= 0 && (cd.key === 'unconscious' || cd.key === 'prone')));
           c.conds.forEach(cd => { cd.concBy = null; });
         });
-        state.round = 1; state.started = false; state.turnId = null; state.history = []; state.cards = [];
+        endCombat(); state.history = []; state.cards = [];
         commit(); closeSheet();
         toast('New encounter. Add the monsters, then enter initiative.', { undo: before });
       });
