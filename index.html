@@ -54,6 +54,7 @@ body {
   overscroll-behavior-y: none;
 }
 html.sheet-open, html.sheet-open body { overflow: hidden; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 button {
   font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0;
   cursor: pointer; touch-action: manipulation;
@@ -77,7 +78,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .round .r-num { font-size: 36px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
 .round.setup .r-word { font-size: 22px; color: var(--moon); line-height: 36px; }
 .top-actions { display: flex; gap: 8px; flex: none; }
-.tbtn { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--stone); border: 1px solid var(--line); font-size: 15px; font-weight: 600; }
+.tbtn { height: 44px; padding: 0 14px; border-radius: 10px; background: var(--stone); border: 1px solid var(--line); font-size: 15px; font-weight: 600; }
 .tbtn:active { background: var(--raised); }
 .tbtn.icon { width: 44px; padding: 0; font-size: 22px; line-height: 1; }
 
@@ -191,7 +192,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .card.start .card-title { color: var(--candle-text); }
 .card.conc .card-title { color: #ddd2ff; }
 .card.alert .card-title { color: #ffcdc8; }
-.card-x { flex: none; width: 34px; height: 34px; border-radius: 9px; color: var(--mist); font-size: 22px; line-height: 1; }
+/* 44-point tap area; the negative margins keep the card's layout as it was with a 34-point button */
+.card-x { flex: none; width: 44px; height: 44px; margin: -5px -5px -5px 0; border-radius: 10px; color: var(--mist); font-size: 22px; line-height: 1; }
 .card-x:active { background: #2c3447; }
 .c-item { padding: 7px 0; }
 .c-item + .c-item { border-top: 1px solid #2c3449; }
@@ -201,7 +203,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .c-done { margin-top: 3px; font-size: 14px; color: var(--moss); }
 .c-list { margin: 6px 0 0; padding-left: 18px; font-size: 14px; color: #c9d0df; }
 .c-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
-.c-btn { height: 36px; padding: 0 12px; border-radius: 9px; background: #2c3447; font-size: 14px; font-weight: 600; }
+.c-btn { height: 44px; padding: 0 14px; border-radius: 9px; background: #2c3447; font-size: 14px; font-weight: 600; }
 .c-btn:active { background: #39435b; }
 .c-btn.pass { color: #93e3b7; }
 .c-btn.fail { color: #f6aba3; }
@@ -214,7 +216,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   background: #e6e9f0; color: #161b26; font-size: 15px; line-height: 1.3;
   box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
 }
-.t-undo { flex: none; font-weight: 700; color: #7a4200; padding: 6px 2px 6px 8px; }
+/* Undo fills the toast's full height at its right end, so the tap area is at least 44 points */
+.t-undo {
+  flex: none; align-self: stretch; min-width: 64px; min-height: 44px;
+  margin: -11px -14px -11px 0; padding: 0 16px 0 12px; border-radius: 0 12px 12px 0;
+  font-weight: 700; color: #7a4200;
+}
+.t-undo:active { background: rgba(122, 66, 0, .12); }
 
 /* ---------- Sheets ---------- */
 .scrim { position: fixed; inset: 0; z-index: 30; background: rgba(5, 8, 14, .62); opacity: 0; transition: opacity .25s ease; }
@@ -231,7 +239,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .sheet-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 16px 10px; flex: none; }
 .grab { position: absolute; top: 7px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: #3b445b; }
 .sheet-head h2 { margin: 0; min-width: 0; font: 600 23px/1.2 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sheet-done { flex: none; height: 40px; padding: 0 18px; border-radius: 10px; background: #2c3447; font-weight: 700; }
+.sheet-done { flex: none; height: 44px; padding: 0 18px; border-radius: 10px; background: #2c3447; font-weight: 700; }
 .sheet-body {
   overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   padding: 4px 16px max(18px, calc(var(--safe-b) + 14px - var(--kb)));
@@ -257,6 +265,7 @@ select.txt {
   display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px;
   padding: 3px; margin: 0 0 12px; border-radius: 11px; border: 1px solid var(--line); background: var(--well);
 }
+/* The whole 46-point strip is the tap area: wireSeg sends taps on its padding to the nearest segment */
 .seg button { min-height: 38px; padding: 0 4px; border-radius: 8px; font-weight: 600; font-size: 15px; color: var(--mist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seg button.on { background: #2c3447; color: var(--moon); }
 .seg.pf button[data-v="pass"].on { background: #1f3a2e; color: #93e3b7; }
@@ -267,7 +276,7 @@ select.txt {
 }
 .stepper button { height: 100%; font-size: 24px; color: var(--moon); }
 .stepper output { text-align: center; font: 600 18px var(--round); font-variant-numeric: tabular-nums; color: var(--moon); white-space: nowrap; }
-.check { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 15px; color: var(--moon); }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 0 6px; font-size: 15px; color: var(--moon); }
 .check input { width: 22px; height: 22px; accent-color: var(--candle); flex: none; }
 .btn { height: 50px; padding: 0 16px; border-radius: 12px; font-weight: 700; font-size: 16px; }
 .btn.primary { background: var(--moon); color: var(--night); }
@@ -293,7 +302,7 @@ select.txt {
 .chips.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .chips.flow { display: flex; flex-wrap: wrap; }
 .chip {
-  min-height: 42px; padding: 6px 8px; border-radius: 10px;
+  min-height: 44px; min-width: 44px; padding: 6px 8px; border-radius: 10px;
   background: #232a3b; border: 1px solid #343d52;
   font-size: 14px; font-weight: 600; line-height: 1.15; color: var(--mist); text-align: center;
   overflow: hidden; text-overflow: ellipsis;
@@ -319,10 +328,10 @@ select.txt {
 .ci-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ci-name { font: 600 17px/1.25 var(--serif); }
 .ci-ends { font-size: 13px; color: var(--mist); margin-top: 3px; }
-.mini { flex: none; height: 34px; padding: 0 12px; border-radius: 9px; background: #2c3447; font-size: 14px; color: #f1b3ad; }
+.mini { flex: none; height: 44px; padding: 0 14px; border-radius: 9px; background: #2c3447; font-size: 14px; color: #f1b3ad; }
 .cond-item .stepper, .cond-item .txt { margin-top: 8px; }
 .rules { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px; }
-.rules summary { font: 600 17px var(--serif); cursor: pointer; padding: 6px 0; }
+.rules summary { font: 600 17px/22px var(--serif); cursor: pointer; padding: 11px 0; }
 .rules dl { margin: 8px 0 0; }
 .rules dt { font-weight: 700; margin-top: 10px; }
 .rules dd { margin: 2px 0 0; font-size: 14px; color: #c9d0df; line-height: 1.45; }
@@ -337,7 +346,7 @@ select.txt {
 .amount { min-width: 110px; text-align: right; font: 700 42px/1 var(--round); font-variant-numeric: tabular-nums; }
 .amount.empty { color: #48516a; }
 .type-row { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 14px; color: var(--mist); }
-.type-row .txt { height: 42px; font-size: 16px; }
+.type-row .txt { height: 44px; font-size: 16px; }
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .keypad button { height: 52px; border-radius: 12px; background: #283044; font: 600 24px var(--round); }
 .keypad button:active { background: #353e57; }
@@ -349,11 +358,13 @@ select.txt {
 .act.dmg { background: var(--blood); color: #fff; }
 .act:active { filter: brightness(1.15); }
 .ds-box { margin-bottom: 12px; padding: 12px; border-radius: 12px; background: #2a1d22; border: 1px solid #5a3036; }
-.ds-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 15px; }
-.pips { display: flex; gap: 8px; }
-.pip { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #6b4a50; }
-.pip.on.s { background: var(--moss); border-color: var(--moss); }
-.pip.on.f { background: var(--blood); border-color: var(--blood); }
+.ds-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px; font-size: 15px; }
+/* Each pip is a 44-point button; the circle drawn inside it stays 34 points */
+.pips { display: flex; }
+.pip { width: 44px; height: 44px; display: grid; place-items: center; }
+.pip::before { content: ""; box-sizing: border-box; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #6b4a50; }
+.pip.on.s::before { background: var(--moss); border-color: var(--moss); }
+.pip.on.f::before { background: var(--blood); border-color: var(--blood); }
 .ds-state { font-weight: 700; color: #ffcdc8; }
 .counter { display: grid; grid-template-columns: 1fr 150px; align-items: center; gap: 10px; margin-top: 10px; font-size: 15px; }
 
@@ -370,7 +381,7 @@ select.txt {
 /* Resolve sheet */
 .roll-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .tgt { padding: 10px 0; border-top: 1px solid var(--line); }
-.tgt-top { display: flex; align-items: center; gap: 10px; font-size: 17px; }
+.tgt-top { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 17px; }
 .tgt-top input { width: 24px; height: 24px; accent-color: var(--candle); flex: none; }
 .tgt-name { font: 600 17px var(--serif); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tgt-hp { font: 600 15px var(--round); color: var(--mist); }
@@ -386,6 +397,9 @@ select.txt {
   border-radius: 12px; background: #232a3b; font-weight: 600; text-align: left;
 }
 .menu-item.danger { margin-top: 22px; color: #f1a59d; border: 1px solid #6a2f2b; background: transparent; }
+.spare { margin: 0 0 18px; padding: 12px; border-radius: 14px; background: #171c29; border: 1px solid var(--line); }
+.spare .menu-item.danger { margin-top: 10px; }
+.txt.area { height: 260px; padding: 10px 12px; resize: none; font: 16px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
 .switch {
   -webkit-appearance: none; appearance: none; flex: none;
   width: 50px; height: 30px; border-radius: 15px; background: #3a4357; position: relative; transition: background .2s;
@@ -416,7 +430,9 @@ select.txt {
   </div>
 </header>
 
-<main class="list" id="list" aria-live="polite"></main>
+<main class="list" id="list"></main>
+<!-- Screen readers hear turn changes here; the list itself isn't a live region because it's redrawn on every change. -->
+<div class="sr-only" id="announce" role="status"></div>
 
 <div class="dock" id="dock">
   <section class="banner" id="banner" role="status" hidden></section>
@@ -462,6 +478,7 @@ const PASS_TXT = { half: 'for half', none: 'to avoid', end: 'to end it' };
 
 /* ================= State ================= */
 const STORE_KEY = 'initiative-helper:v1';
+const SPARE_KEY = 'initiative-helper:set-aside';  // saved data that couldn't be read, kept instead of overwritten
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -472,15 +489,23 @@ function fresh() {
 function mkFx(o) {
   return Object.assign({ id: uid(), phase: 'start', kind: 'note', text: '', save: null, dmg: null, affects: 'self', targets: [], rounds: null, skip: 0, condLinks: [], auto: false, concBy: null }, o);
 }
+const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 function normC(c) {
   if (!Array.isArray(c.fx)) {
     c.fx = [];
-    ['start', 'end'].forEach(ph => (Array.isArray(c[ph]) ? c[ph] : []).forEach(f =>
+    ['start', 'end'].forEach(ph => (Array.isArray(c[ph]) ? c[ph] : []).filter(isObj).forEach(f =>
       c.fx.push(mkFx({ id: f.id || uid(), phase: ph, kind: 'note', text: f.text || '', rounds: f.rounds == null ? null : f.rounds }))));
   }
   delete c.start; delete c.end;
-  c.fx = c.fx.map(f => mkFx(f));
-  c.conds = Array.isArray(c.conds) ? c.conds : [];
+  c.fx = c.fx.filter(isObj).map(f => {
+    const g = mkFx(f);
+    if (!Array.isArray(g.targets)) g.targets = [];
+    if (!Array.isArray(g.condLinks)) g.condLinks = [];
+    return g;
+  });
+  c.conds = Array.isArray(c.conds) ? c.conds.filter(isObj) : [];
+  c.id = c.id || uid();
+  c.name = c.name == null ? '' : String(c.name);
   c.saves = Object.assign({ str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 }, c.saves || {});
   ['res', 'imm', 'vul'].forEach(k => { c[k] = Array.isArray(c[k]) ? c[k] : []; });
   c.react = !!c.react;
@@ -496,24 +521,48 @@ function normC(c) {
   return c;
 }
 function normalize(s) {
-  const st = Object.assign(fresh(), s);
-  if (!Array.isArray(st.combatants)) st.combatants = [];
-  if (!Array.isArray(st.history) || st.v !== 2) st.history = [];
-  if (!Array.isArray(st.cards)) st.cards = [];
-  if (!Array.isArray(st.customs)) st.customs = [];
+  const st = Object.assign(fresh(), isObj(s) ? s : {});
+  // Drop broken entries one by one rather than losing everything to one bad item.
+  ['combatants', 'history', 'cards', 'customs'].forEach(k => { st[k] = Array.isArray(st[k]) ? st[k].filter(isObj) : []; });
+  if (st.v !== 2) st.history = [];
+  st.cards = st.cards.filter(k => typeof k.type === 'string' &&
+    (k.type !== 'turn' || Array.isArray(k.items)) && (k.type !== 'concEnd' || Array.isArray(k.links)));
+  st.customs = st.customs.filter(x => typeof x.name === 'string');
   st.combatants.forEach(normC);
   st.v = 2;
   return st;
 }
-function load() {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    return raw ? normalize(JSON.parse(raw)) : fresh();
-  } catch (e) { return fresh(); }
-}
 function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); }
-let state = load();
-function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ } }
+let state = fresh();  // replaced by the saved data in startUp() at the end of this script
+
+/* Saved data that can't be read is set aside under SPARE_KEY instead of being overwritten.
+   If even that fails, holdSaves stops every save so the unread data stays where it is. */
+let spare = readSpare();
+let holdSaves = false;
+function readSpare() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SPARE_KEY) || 'null');
+    return isObj(s) && typeof s.raw === 'string' ? s : null;
+  } catch (e) { return null; }
+}
+function setAside(raw, at) {
+  spare = { at: at || Date.now(), raw };
+  try { localStorage.setItem(SPARE_KEY, JSON.stringify(spare)); return true; } catch (e) { return false; }
+}
+function dropSpare() {
+  spare = null; holdSaves = false;
+  try { localStorage.removeItem(SPARE_KEY); } catch (e) { /* storage unavailable */ }
+}
+/* Uses saved JSON as the app's data only if it reads and draws without errors; otherwise keeps the current data. */
+function adopt(raw) {
+  const prev = state;
+  try { state = normalize(JSON.parse(raw)); render(); return true; }
+  catch (e) { state = prev; render(); return false; }
+}
+function save() {
+  if (holdSaves) return;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
+}
 const snap = () => JSON.stringify(state);
 const clone = o => JSON.parse(JSON.stringify(o));
 function commit() { pruneCards(); save(); render(); hideToast(); }
@@ -547,6 +596,8 @@ const isDown = c => c.pc && c.hp !== null && c.hp <= 0 && !c.ds.dead;
 const hasCond = (c, k) => c.conds.some(x => x.key === k);
 const getCond = (c, k) => c.conds.find(x => x.key === k);
 const isConc = c => hasCond(c, 'concentrating');
+/* The class that gives a condition its color (violet, teal, red tint). The one place this rule lives. */
+const condTone = key => key === 'concentrating' ? ' conc' : key === 'custom' ? ' custom' : INCAP.has(key) ? ' incap' : '';
 function condLabel(cd) {
   if (cd.key === 'custom') return cd.name || 'Custom';
   if (cd.key === 'exhaustion') return 'Exhaustion ' + (cd.level || 1);
@@ -900,6 +951,7 @@ function nextTurn() {
   state.history.push(rec);
   if (state.history.length > 40) state.history.shift();
   commit();
+  announce('Round ' + state.round + '. ' + poss(up.c.name) + ' turn.');
   scrollToCurrent();
 }
 function stepPointerBack() {
@@ -1038,12 +1090,13 @@ function findItem(cardId, itemId) {
 }
 
 /* ================= Rendering ================= */
-const listEl = $('#list'), dock = $('#dock'), banner = $('#banner'), toastEl = $('#toast');
+const listEl = $('#list'), dock = $('#dock'), banner = $('#banner'), toastEl = $('#toast'), announceEl = $('#announce');
+const announce = text => { announceEl.textContent = text; };
 const btnNext = $('#btnNext'), btnBack = $('#btnBack'), roundLabel = $('#roundLabel');
 
 function condPills(c) {
   const conds = [...c.conds].sort((a, b) => (b.key === 'concentrating') - (a.key === 'concentrating'));
-  return conds.map(cd => '<span class="pill' + (cd.key === 'concentrating' ? ' conc' : cd.key === 'custom' ? ' custom' : INCAP.has(cd.key) ? ' incap' : '') + '"' + (cd.effect ? ' title="' + esc(cd.effect) + '"' : '') + '>' + esc(condLabel(cd)) + '</span>').join('');
+  return conds.map(cd => '<span class="pill' + condTone(cd.key) + '"' + (cd.effect ? ' title="' + esc(cd.effect) + '"' : '') + '>' + esc(condLabel(cd)) + '</span>').join('');
 }
 function rowHTML(c, curId, nextId) {
   const out = isOut(c), down = isDown(c);
@@ -1202,6 +1255,7 @@ function cardHTML(k) {
   }
   if (k.type === 'dsHit') {
     const c = byId(k.cid);
+    if (!c) return '';
     const text = c.ds.dead ? c.name + ' took damage at 0 HP and has died.' : c.name + ' took damage at 0 HP: one failed death save added (' + c.ds.f + ' of 3).';
     return '<div class="card alert">' + head('Damage while down') + '<div class="c-item"><div class="c-text">' + esc(text) + '</div>' +
       (c.ds.dead ? '' : '<div class="c-actions">' + cbtn('ds-crit', 'It was a crit: add another', 'fail', d) + '</div>') + '</div></div>';
@@ -1209,13 +1263,19 @@ function cardHTML(k) {
   if (k.type === 'info') return '<div class="card">' + head(k.title || 'Note') + '<div class="c-item info"><div class="c-text">' + esc(k.text) + '</div></div></div>';
   return '';
 }
+/* The banner is a live region, so it's only rebuilt when its content changes;
+   otherwise every save or keystroke elsewhere would have screen readers read it out again. */
+let bannerShown = '';
 function renderBanner() {
   const cards = [...state.cards].sort((a, b) => (a.type === 'turn') - (b.type === 'turn'));
   const html = cards.map(cardHTML).join('');
-  if (!html) { banner.hidden = true; banner.innerHTML = ''; return; }
+  const next = html ? '<div class="banner-scroll">' + html + '</div><button type="button" class="b-ok" data-act="dismiss-all">' + (cards.length > 1 ? 'Dismiss all' : 'Got it') + '</button>' : '';
+  if (next === bannerShown) return;
+  bannerShown = next;
+  if (!next) { banner.hidden = true; banner.innerHTML = ''; return; }
   const scroller = banner.querySelector('.banner-scroll');
   const keep = scroller ? scroller.scrollTop : 0;
-  banner.innerHTML = '<div class="banner-scroll">' + html + '</div><button type="button" class="b-ok" data-act="dismiss-all">' + (cards.length > 1 ? 'Dismiss all' : 'Got it') + '</button>';
+  banner.innerHTML = next;
   banner.querySelector('.banner-scroll').scrollTop = keep;
   banner.hidden = false;
 }
@@ -1309,17 +1369,20 @@ function resolveConc(card, passed, before) {
 
 /* ---------- Toast ---------- */
 let toastTimer = null;
+/* opts.undo: a snap() to restore. opts.onUndo: anything else to put back that lives outside state. */
 function toast(msg, opts = {}) {
   clearTimeout(toastTimer);
-  toastEl.innerHTML = '<span>' + esc(msg) + '</span>' + (opts.undo ? '<button type="button" class="t-undo">Undo</button>' : '');
+  const canUndo = !!(opts.undo || opts.onUndo);
+  toastEl.innerHTML = '<span>' + esc(msg) + '</span>' + (canUndo ? '<button type="button" class="t-undo">Undo</button>' : '');
   toastEl.hidden = false;
-  if (opts.undo) {
+  if (canUndo) {
     toastEl.querySelector('.t-undo').onclick = () => {
-      state = normalize(JSON.parse(opts.undo));
+      if (opts.undo) state = normalize(JSON.parse(opts.undo));
+      if (opts.onUndo) opts.onUndo();
       save(); render(); hideToast();
     };
   }
-  toastTimer = setTimeout(hideToast, opts.undo ? 7000 : 4000);
+  toastTimer = setTimeout(hideToast, canUndo ? 7000 : 4000);
 }
 function hideToast() { clearTimeout(toastTimer); toastEl.hidden = true; toastEl.innerHTML = ''; }
 
@@ -1389,7 +1452,16 @@ function segHTML(id, opts, value, cls) {
 }
 function wireSeg(el, onPick) {
   el.addEventListener('click', e => {
-    const b = e.target.closest('button[data-v]');
+    let b = e.target.closest('button[data-v]');
+    // A tap on the strip's padding or between segments counts for the nearest segment,
+    // so each segment's tap area is the strip's full 46-point height.
+    if (!b) {
+      let best = Infinity;
+      $$('button[data-v]', el).forEach(x => {
+        const r = x.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.right) / 2);
+        if (d < best) { best = d; b = x; }
+      });
+    }
     if (!b) return;
     el.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
     onPick(b.dataset.v);
@@ -1440,11 +1512,20 @@ function wireSaveRow(root, key, dc, bonus, onOutcome) {
   const row = root.querySelector('.save-row[data-key="' + key + '"]');
   const verdict = root.querySelector('[data-verdict="' + key + '"]');
   const seg = row.querySelector('.seg');
+  // What the last total says against the DC. Passed / Failed can still override it
+  // (Legendary Resistance, Bless, an automatic fail), and the line then says so.
+  let judged = null;
+  const paintVerdict = chosen => {
+    if (!judged) { verdict.textContent = ''; return; }
+    verdict.textContent = judged.text + (chosen && chosen !== judged.outcome ?
+      ', but you chose ' + (chosen === 'pass' ? 'Passed' : 'Failed') + '.' : '.');
+  };
   const judge = (total, detail) => {
-    const pass = total >= dc;
-    verdict.textContent = (detail ? detail + ' = ' + total : 'Total ' + total) + (pass ? ', passes DC ' + dc : ', fails DC ' + dc);
-    setSeg(seg, pass ? 'pass' : 'fail');
-    onOutcome(pass ? 'pass' : 'fail');
+    const outcome = total >= dc ? 'pass' : 'fail';
+    judged = { outcome, text: (detail ? detail + ' = ' + total : 'Total ' + total) + (outcome === 'pass' ? ', passes DC ' : ', fails DC ') + dc };
+    setSeg(seg, outcome);
+    paintVerdict(outcome);
+    onOutcome(outcome);
   };
   row.querySelector('.s-roll').addEventListener('click', () => {
     const r = d20();
@@ -1453,10 +1534,10 @@ function wireSaveRow(root, key, dc, bonus, onOutcome) {
   });
   row.querySelector('.tot').addEventListener('input', e => {
     const v = num(e.target.value);
-    if (v === null) { verdict.textContent = ''; return; }
+    if (v === null) { judged = null; paintVerdict(); return; }
     judge(v);
   });
-  wireSeg(seg, v => { onOutcome(v); });
+  wireSeg(seg, v => { paintVerdict(v); onOutcome(v); });
 }
 
 /* ================= Edit combatant ================= */
@@ -1486,7 +1567,7 @@ function legBoxHTML(c) {
   return h;
 }
 function condItemHTML(c, cd) {
-  const cls = cd.key === 'concentrating' ? ' conc' : cd.key === 'custom' ? ' custom' : INCAP.has(cd.key) ? ' incap' : '';
+  const cls = condTone(cd.key);
   const et = condEndsText(c, cd);
   let extra = '';
   if (cd.key === 'exhaustion') extra = stepperHTML('exh-' + cd.id, cd.level || 1, v => 'Level ' + v + (v >= 6 ? ' (death)' : ''));
@@ -1710,7 +1791,7 @@ function openEdit(id, tab = 'hp') {
           if (cd.key === 'exhaustion') wireStepper(el('exh-' + cd.id), () => cd.level || 1, v => { cd.level = v; commit(); }, 1, 6, v => 'Level ' + v + (v >= 6 ? ' (death)' : ''));
         });
         el('condQuickLabel').textContent = active.length ? 'Tap to add or remove' : 'No conditions. Tap to add one.';
-        el('condChips').innerHTML = CONDS.map(cd => '<button type="button" class="chip' + (cd.k === 'concentrating' ? ' conc' : INCAP.has(cd.k) ? ' incap' : '') +
+        el('condChips').innerHTML = CONDS.map(cd => '<button type="button" class="chip' + condTone(cd.k) +
           (hasCond(c, cd.k) ? ' on' : '') + '" data-cond="' + cd.k + '">' + cd.l + '</button>').join('');
         el('customChips').innerHTML = state.customs.map((x, i) => '<button type="button" class="chip custom' + (findCustom(c, x.name) ? ' on' : '') +
           '" data-custom="' + i + '">' + esc(x.name) + '</button>').join('') + '<button type="button" class="chip" id="customNew">New custom status\u2026</button>';
@@ -1857,8 +1938,8 @@ function openEffect({ targets = [], back = null, preset = null, template = null 
   const body =
     '<h3 class="first">Condition or status</h3>' +
     '<div class="chips" id="xCond">' + CONDS.filter(cd => cd.k !== 'concentrating').map(cd =>
-      '<button type="button" class="chip' + (INCAP.has(cd.k) ? ' incap' : '') + '" data-cond="' + cd.k + '">' + cd.l + '</button>').join('') +
-      '<button type="button" class="chip custom" data-cond="custom">Custom…</button></div>' +
+      '<button type="button" class="chip' + condTone(cd.k) + '" data-cond="' + cd.k + '">' + cd.l + '</button>').join('') +
+      '<button type="button" class="chip' + condTone('custom') + '" data-cond="custom">Custom…</button></div>' +
     '<div id="xCustomBox" hidden>' +
       (state.customs.length ? '<p class="sub gap">Used before</p><div class="chips flow" id="xSaved">' +
         state.customs.map((x, i) => '<button type="button" class="chip custom" data-saved="' + i + '">' + esc(x.name) + '</button>').join('') + '</div>' : '') +
@@ -2306,8 +2387,52 @@ async function acquireWake() {
 document.addEventListener('visibilitychange', acquireWake);
 document.addEventListener('pointerdown', acquireWake, { passive: true });
 
+function spareHTML() {
+  if (!spare) return '';
+  const when = new Date(spare.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  return '<div class="spare"><h3 class="first">Set-aside data</h3><p class="hint first">Saved data from ' + esc(when) + ' couldn’t be read' +
+    (holdSaves ? '. There wasn’t room to keep a copy, so nothing is being saved until you load it or delete it.' : ', so it was set aside instead of being overwritten.') +
+    ' Load it to try again after an update, or copy it to send for repair.</p>' +
+    '<button type="button" class="menu-item" id="mSpareLoad">Load set-aside data</button>' +
+    '<button type="button" class="menu-item" id="mSpareCopy">Copy set-aside data</button>' +
+    '<button type="button" class="menu-item danger" id="mSpareDel">Delete set-aside data</button></div>';
+}
+/* Shown when the clipboard can't be used, so the data can still be copied by hand. */
+function openSpareText(raw) {
+  openSheet({
+    title: 'Set-aside data',
+    body: '<p class="hint first" style="margin-bottom:10px">Copying didn’t work here. Press and hold the text, then tap Select All and Copy.</p>' +
+      '<textarea class="txt area" id="spareText" readonly aria-label="Set-aside data"></textarea>',
+    mount(b) { $('#spareText', b).value = raw; }
+  });
+}
+function wireSpare(b) {
+  const load = $('#mSpareLoad', b);
+  if (!load) return;
+  armConfirm(load, 'Tap again to replace the current data', () => {
+    const before = snap(), kept = spare;
+    if (!adopt(kept.raw)) { closeSheet(); toast('Couldn’t load the set-aside data. Copy it to send for repair.'); return; }
+    dropSpare();
+    commit(); closeSheet();
+    toast('Loaded the set-aside data.', { undo: before, onUndo: () => { setAside(kept.raw, kept.at); } });
+  });
+  $('#mSpareCopy', b).addEventListener('click', () => {
+    const raw = spare.raw;
+    const byHand = () => openSpareText(raw);
+    if (!navigator.clipboard || !navigator.clipboard.writeText) { byHand(); return; }
+    navigator.clipboard.writeText(raw).then(() => { closeSheet(); toast('Copied the set-aside data.'); }, byHand);
+  });
+  armConfirm($('#mSpareDel', b), 'Tap again to delete it', () => {
+    const kept = spare;
+    dropSpare();
+    save(); closeSheet();
+    toast('Deleted the set-aside data.', { onUndo: () => { setAside(kept.raw, kept.at); } });
+  });
+}
+
 function openMenu() {
   const body =
+    spareHTML() +
     '<button type="button" class="menu-item" id="mInit">Enter initiative</button>' +
     '<button type="button" class="menu-item" id="mCond">Add a condition or status to several</button>' +
     '<button type="button" class="menu-item" id="mNew">New encounter</button>' +
@@ -2327,6 +2452,7 @@ function openMenu() {
   openSheet({
     title: 'Menu', body,
     mount(b) {
+      wireSpare(b);
       $('#mInit', b).addEventListener('click', () => openInit());
       $('#mCond', b).addEventListener('click', () => openEffect({}));
       armConfirm($('#mNew', b), 'Tap again to start a new encounter', () => {
@@ -2385,10 +2511,22 @@ $('#btnMenu').addEventListener('click', openMenu);
 if ('ResizeObserver' in window) {
   new ResizeObserver(() => document.documentElement.style.setProperty('--dock-h', dock.offsetHeight + 'px')).observe(dock);
 }
-window.addEventListener('storage', e => { if (e.key === STORE_KEY) { state = load(); render(); } });
+// Another tab saved: take its data only if it reads cleanly, so a bad write can't wipe this one.
+window.addEventListener('storage', e => { if (e.key === STORE_KEY && e.newValue) adopt(e.newValue); });
 
-save();
-render();
+/* Start-up: use the saved data if it reads and draws; otherwise set it aside, say so, and start fresh. */
+(function startUp() {
+  let raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); } catch (e) { /* storage unavailable */ }
+  if (raw && !adopt(raw)) {
+    holdSaves = !setAside(raw);
+    pushCard({ type: 'info', title: 'Saved data set aside', text: holdSaves ?
+      'The saved data couldn’t be read, and there wasn’t room to keep a copy, so nothing is being saved for now. Open the menu (⋯) to load it again, copy it, or delete it so saving can resume.' :
+      'The saved data couldn’t be read, so it was set aside instead of being overwritten. Open the menu (⋯) to load it again or copy it.' });
+  }
+  save();
+  render();
+})();
 syncViewport();
 scrollToCurrent();
 acquireWake();

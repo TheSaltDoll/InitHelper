@@ -22,13 +22,23 @@ icons/                 app icons
 
 1. Open the site in Safari.
 2. Tap **Share**, then **Add to Home Screen**.
-3. Open it from the home-screen icon. It runs full screen and works without a connection.
+3. Open it from the home-screen icon. It runs full screen and works without a connection. On a weak or patchy connection, it opens from the copy saved on the phone after about 3 seconds instead of waiting for the network.
 
 Data is saved on the phone as you go. Safari and the home-screen app keep separate copies, so set up your party in the one you'll use at the table.
 
 ## Updating
 
-Upload the changed files to GitHub, replacing the old ones, then open the app once while online and it loads the newest version. Data saved by an earlier version carries over. If you change `sw.js`, also change the `CACHE` name in it, for example `initiative-helper-v5`.
+Upload the changed files to GitHub, replacing the old ones, then open the app while online. It loads the newest version straight away, or, on a slow connection, the next time you open it. Data saved by an earlier version carries over. Each new version also changes the `CACHE` name in `sw.js` so phones replace their saved copy: this version is `initiative-helper-v8`, and the next one is `initiative-helper-v9`.
+
+### If saved data can't be read
+
+If the app ever can't read its saved data (after a bad update, say), it doesn't overwrite it. It sets the data aside, starts fresh, and shows a note. The menu then has three buttons for it:
+
+- **Load set-aside data** tries again, for example after a fix has been uploaded. It replaces the current data, with Undo.
+- **Copy set-aside data** puts it on the clipboard so it can be sent for repair. If the phone won't allow that, the text is shown so you can copy it by hand.
+- **Delete set-aside data** removes it, with Undo.
+
+In the rare case that the phone has no room to keep a copy, the app saves nothing until you load or delete the data, so it's never overwritten.
 
 ## How it works
 
@@ -55,6 +65,7 @@ Upload the changed files to GitHub, replacing the old ones, then open the app on
 ### Popups when you tap Next turn
 - End-of-turn reminders for the creature finishing, then start-of-turn reminders for the creature starting.
 - Saves have **Passed** and **Failed** buttons. Damage, healing and group saves open a panel where you tap **Roll**, or type what you rolled at the table. Every in-app roll can be replaced with a typed number.
+- The app checks each save total against the DC and picks Passed or Failed for you. You can still choose the other one (for Legendary Resistance, Bless or an automatic fail), and the line under the save then says so, for example "Total 15, passes DC 13, but you chose Failed."
 - A creature that is paralyzed, stunned or otherwise incapacitated is flagged at the start of its turn.
 
 ### Concentration
@@ -70,11 +81,12 @@ Upload the changed files to GitHub, replacing the old ones, then open the app on
 - Healing wakes a PC up but leaves them prone.
 
 ### Menu (⋯)
-- **Add a condition to several combatants**.
+- **Add a condition or status to several** opens the Add condition panel with no one picked yet, so you can choose several combatants at once.
 - **New encounter** clears the monsters and keeps PCs' HP, notes and exhaustion. Saved custom status names stay available.
 - **Forget saved custom statuses** empties the quick-tap list. Statuses already on combatants stay.
 - **Clear everything**.
 - **Keep screen awake**, shown only if the phone supports it.
+- **Set-aside data**, shown only when saved data couldn't be read (see above).
 
 ### Lair actions
 Add a combatant named "Lair" with initiative 20 and a low init bonus so it loses ties.
