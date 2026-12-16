@@ -317,6 +317,9 @@ select.txt {
 .chip.custom { color: #9fe3d8; border-color: #2a5c58; }
 .chip.custom.on { background: #1d4a47; border-color: #3fa396; color: #e2fbf7; }
 .chip em { font-style: normal; font-weight: 700; margin-left: 5px; }
+/* A condition this creature is immune to: dashed and faint, with "immune" on its own line */
+.chip.immune { color: var(--faint); border-style: dashed; }
+.chip.immune em { display: block; margin: 1px 0 0; font-size: 12px; font-weight: 600; }
 .chip.res { background: #1d3540; border-color: #2d5363; color: #ade6f4; }
 .chip.imm { background: #333a4d; border-color: #7a84a0; color: #fff; }
 .chip.vul { background: #4a2a2f; border-color: #8a4a50; color: #ffd2cd; }
@@ -488,6 +491,9 @@ const CONDS = [
   { k: 'concentrating', l: 'Concentrating', s: 'Taking damage calls for a Con save, DC 10 or half the damage, whichever is higher (one save per source of damage). Ends if it’s incapacitated or killed, or starts concentrating on another spell.' }
 ];
 const COND = Object.fromEntries(CONDS.map(c => [c.k, c]));
+/* Conditions a creature can be immune to: all but Concentrating, and Invisible and Incapacitated, which no creature is immune to */
+const IMMUNE_CONDS = CONDS.map(c => c.k).filter(k => !['concentrating', 'invisible', 'incapacitated'].includes(k));
+const isImmune = (c, key) => !!c && Array.isArray(c.condImm) && c.condImm.includes(key);
 const INCAP = new Set(['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious']);
 const ABILS = [['str', 'Str'], ['dex', 'Dex'], ['con', 'Con'], ['int', 'Int'], ['wis', 'Wis'], ['cha', 'Cha']];
 const AB = Object.fromEntries(ABILS);
@@ -528,6 +534,7 @@ function normC(c) {
   // A monster's HP dice (e.g. "2d6"), kept so a saved encounter can roll fresh HP when it starts
   c.hpDice = typeof c.hpDice === 'string' && isDiceExpr(c.hpDice) ? normExpr(c.hpDice) : null;
   c.saves = Object.assign({ str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 }, c.saves || {});
+  c.condImm = Array.isArray(c.condImm) ? IMMUNE_CONDS.filter(k => c.condImm.includes(k)) : [];
   ['res', 'imm', 'vul'].forEach(k => { c[k] = Array.isArray(c[k]) ? c[k] : []; });
   c.react = !!c.react;
   c.ds = Object.assign({ s: 0, f: 0, stable: false, dead: false }, c.ds || {});
@@ -1600,12 +1607,14 @@ function wireSaveRow(root, key, dc, bonus, onOutcome) {
 /* Save bonuses, damage resistances and legendary counts: the same controls in Add combatant
    (for a group about to be added) and under Details (for one combatant). t holds saves, res,
    imm, vul, la and lr; onChange runs after every change, onLegendary after a legendary count. */
-const freshStats = () => ({ saves: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 }, res: [], imm: [], vul: [], la: { max: 0, left: 0 }, lr: { max: 0, left: 0 } });
+const freshStats = () => ({ saves: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 }, res: [], imm: [], vul: [], condImm: [], la: { max: 0, left: 0 }, lr: { max: 0, left: 0 } });
 function statsHTML(t, saveHint) {
   return '<h3>Saving throw bonuses</h3><p class="hint first" style="margin-bottom:10px">' + esc(saveHint) + '</p>' +
     '<div class="grid2">' + ABILS.map(([k, l]) => '<div class="field"><span>' + l + '</span>' + stepperHTML('sv-' + k, t.saves[k]) + '</div>').join('') + '</div>' +
     '<h3>Damage resistances</h3><p class="hint first" style="margin-bottom:10px">Tap a type to cycle through resistant (½), immune, vulnerable (×2) and normal. Typed damage is adjusted automatically.</p>' +
     '<div class="chips two" id="dmgChips"></div>' +
+    '<h3>Condition immunities</h3><p class="hint first" style="margin-bottom:10px">Tap each condition it’s immune to. The app then won’t give it that condition.</p>' +
+    '<div class="chips two" id="condImmChips"></div>' +
     '<h3>Legendary</h3><div class="grid2"><div class="field"><span>Actions per round</span>' + stepperHTML('laMax', t.la.max, String) + '</div>' +
     '<div class="field"><span>Resistances per day</span>' + stepperHTML('lrMax', t.lr.max, String) + '</div></div>';
 }
@@ -1628,6 +1637,20 @@ function wireStats(root, t, onChange, onLegendary) {
     const nextSt = { '': 'res', res: 'imm', imm: 'vul', vul: '' }[st];
     if (nextSt) t[nextSt].push(d);
     onChange(); paintDmg();
+  });
+  const paintImm = () => {
+    el('condImmChips').innerHTML = IMMUNE_CONDS.map(k => {
+      const on = t.condImm.includes(k);
+      return '<button type="button" class="chip' + (on ? ' imm' : '') + '" data-ci="' + k + '">' + COND[k].l + (on ? '<em>immune</em>' : '') + '</button>';
+    }).join('');
+  };
+  paintImm();
+  el('condImmChips').addEventListener('click', e => {
+    const chip = e.target.closest('[data-ci]');
+    if (!chip) return;
+    const k = chip.dataset.ci;
+    t.condImm = t.condImm.includes(k) ? t.condImm.filter(x => x !== k) : IMMUNE_CONDS.filter(x => x === k || t.condImm.includes(x));
+    onChange(); paintImm();
   });
   const legend = () => { onChange(); if (onLegendary) onLegendary(); };
   wireStepper(el('laMax'), () => t.la.max, v => { t.la.max = v; t.la.left = v; legend(); }, 0, 5, String);
@@ -1801,6 +1824,7 @@ function openEdit(id, tab = 'hp') {
     pane('cond',
       '<div id="condActive"></div>' +
       '<p class="sub" id="condQuickLabel">Tap to add or remove</p>' +
+      '<p class="form-msg err" id="condMsg"></p>' +
       '<div class="chips" id="condChips"></div>' +
       '<p class="sub gap">Custom statuses, like Bless or Hunter\u2019s Mark</p><div class="chips flow" id="customChips"></div>' +
       '<button type="button" class="btn secondary wide gap" id="condMore">Add with a save or duration, or to several</button>' +
@@ -1881,8 +1905,11 @@ function openEdit(id, tab = 'hp') {
           if (cd.key === 'exhaustion') wireStepper(el('exh-' + cd.id), () => cd.level || 1, v => { cd.level = v; commit(); }, 1, 6, v => 'Level ' + v + (v >= 6 ? ' (death)' : ''));
         });
         el('condQuickLabel').textContent = active.length ? 'Tap to add or remove' : 'No conditions. Tap to add one.';
-        el('condChips').innerHTML = CONDS.map(cd => '<button type="button" class="chip' + condTone(cd.k) +
-          (hasCond(c, cd.k) ? ' on' : '') + '" data-cond="' + cd.k + '">' + cd.l + '</button>').join('');
+        el('condChips').innerHTML = CONDS.map(cd => {
+          const immune = isImmune(c, cd.k) && !hasCond(c, cd.k);  // one it already has can still be removed
+          return '<button type="button" class="chip' + condTone(cd.k) + (hasCond(c, cd.k) ? ' on' : '') + (immune ? ' immune' : '') +
+            '" data-cond="' + cd.k + '">' + cd.l + (immune ? '<em>immune</em>' : '') + '</button>';
+        }).join('');
         el('customChips').innerHTML = state.customs.map((x, i) => '<button type="button" class="chip custom' + (findCustom(c, x.name) ? ' on' : '') +
           '" data-custom="' + i + '">' + esc(x.name) + '</button>').join('') + '<button type="button" class="chip" id="customNew">New custom status\u2026</button>';
         paintHp();
@@ -1893,6 +1920,11 @@ function openEdit(id, tab = 'hp') {
         if (!chip) return;
         const k = chip.dataset.cond;
         const existing = getCond(c, k);
+        if (!existing && isImmune(c, k)) {
+          el('condMsg').textContent = c.name + ' is immune to ' + COND[k].l + '. You can change that under Details.';
+          return;
+        }
+        el('condMsg').textContent = '';
         if (existing) removeCond(c, existing.id, { reason: 'removed by hand' });
         else addCond(c, k);
         commit(); paintConds();
@@ -2055,11 +2087,19 @@ function openEffect({ targets = [], back = null, preset = null, template = null 
     title: preset === 'custom' || template ? 'Add custom status' : 'Add condition', body,
     mount(b) {
       const el = idd => $('#' + idd, b);
+      // Combatants immune to the chosen condition are marked; Add leaves them out
+      const markImmune = () => $$('.chip', el('xTargets')).forEach(ch => {
+        const o = byId(ch.dataset.id);
+        const immune = !!key && key !== 'custom' && isImmune(o, key);
+        ch.classList.toggle('immune', immune);
+        ch.innerHTML = esc(o ? o.name : '') + (immune ? '<em>immune</em>' : '');
+      });
       const selectKey = k => {
         key = k;
         $$('.chip', el('xCond')).forEach(x => x.classList.toggle('on', x.dataset.cond === k));
         el('xLevelWrap').hidden = k !== 'exhaustion';
         el('xCustomBox').hidden = k !== 'custom';
+        markImmune();
       };
       el('xCond').addEventListener('click', e => { const chip = e.target.closest('[data-cond]'); if (chip) selectKey(chip.dataset.cond); });
       wireStepper(el('xLevel'), () => level, v => { level = v; }, 1, 6, v => 'Level ' + v);
@@ -2138,6 +2178,9 @@ function openEffect({ targets = [], back = null, preset = null, template = null 
         const ceffect = key === 'custom' ? el('xEffect').value.trim() : '';
         if (key === 'custom' && !cname) return say('Name the status, for example Bless.');
         if (!picked.size) return say('Pick at least one combatant under Who gets it.');
+        const immune = key === 'custom' ? [] : sorted().filter(o => picked.has(o.id) && isImmune(o, key));
+        const immuneNames = joinNames(immune.map(o => o.name)) + (immune.length > 1 ? ' are' : ' is');
+        if (immune.length && immune.length === picked.size) return say(immuneNames + ' immune to ' + COND[key].l + '.');
         let dc = null, rounds = null;
         if (ends === 'save') { dc = num(el('xDc').value); if (dc === null) return say('Enter the save DC.'); }
         if (ends === 'rounds') { rounds = num(el('xRounds').value); if (!rounds || rounds < 1) return say('Enter how many rounds.'); }
@@ -2167,7 +2210,7 @@ function openEffect({ targets = [], back = null, preset = null, template = null 
           addCond(caster, 'concentrating', { spell });
         }
         const links = [];
-        const ids = sorted().map(o => o.id).filter(id => picked.has(id));
+        const ids = sorted().map(o => o.id).filter(id => picked.has(id) && !immune.some(o => o.id === id));
         for (const tid of ids) {
           const t = byId(tid);
           const cd = addCond(t, key, { level, concBy: casterId, name: cname, effect: ceffect });
@@ -2197,7 +2240,8 @@ function openEffect({ targets = [], back = null, preset = null, template = null 
         let extra = '';
         if (riderSpec) extra = ', plus ' + (riderSpec.kind === 'damage' ? riderSpec.dmg.expr + (riderSpec.dmg.type ? ' ' + riderSpec.dmg.type : '') + ' damage' : 'a reminder') +
           ' at the ' + riderSpec.phase + ' of ' + (ids.length > 1 ? 'their turns' : 'its turn');
-        toast(label + ' added to ' + joinNames(namesOf(ids)) + extra + '.', { undo: before });
+        const leftOut = immune.length ? ' ' + immuneNames + ' immune, so ' + (immune.length > 1 ? 'they were' : 'it was') + ' left out.' : '';
+        toast(label + ' added to ' + joinNames(namesOf(ids)) + extra + '.' + leftOut, { undo: before });
         if (back && byId(back)) openEdit(back, 'cond'); else closeSheet();
       });
     }
@@ -2379,7 +2423,7 @@ function openAdd() {
     '</div>' +
     eachBoxHTML('aEach', 'Roll initiative for each one separately') +
     '<label class="field">Note<input id="aNote" class="txt" autocomplete="off" autocorrect="off" maxlength="60" placeholder="Optional"></label>' +
-    '<details class="more" id="aMore"><summary>More details <small>temp HP, saves, resistances, legendary</small></summary><div id="aMoreBody"></div></details>' +
+    '<details class="more" id="aMore"><summary>More details <small>temp HP, saves, resistances, condition immunities, legendary</small></summary><div id="aMoreBody"></div></details>' +
     '<p class="form-msg" id="aMsg"></p>' +
     '<button type="button" class="btn primary wide" id="aGo">Add</button>' +
     '<p class="hint">This stays open so you can add the next one. Tap Done when you’re finished. Init bonus also breaks initiative ties. Everything under More details applies to each one added, and can be changed later under Details when you tap a row.</p>';
