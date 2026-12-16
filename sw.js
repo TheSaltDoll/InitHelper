@@ -3,7 +3,7 @@
 // when there's no connection, or when the network hasn't answered within
 // NET_WAIT, so a weak or dead connection at the table can't hold the app up.
 // The download carries on in the background and updates the cache for next time.
-const CACHE = 'initiative-helper-v14';
+const CACHE = 'initiative-helper-v15';
 const NET_WAIT = 3000;
 const ASSETS = [
   './',

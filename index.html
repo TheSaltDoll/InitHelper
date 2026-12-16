@@ -124,6 +124,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .pill.dim { background: transparent; border: 0; color: var(--mist); padding: 2px 6px 2px 0; }
 .pill.ds { background: #2a1d22; border-color: #5a3036; color: #ffcdc8; }
 .pill.custom { background: #16353a; border-color: #2f7a74; color: #c4f1ea; }
+.pill .left { font-weight: 400; opacity: .8; }  /* rounds left on a time limit: "Paralyzed · 2 rounds" */
 .fxs { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--mist); min-width: 0; }
 /* A custom status's note, each on a line of its own and wrapping onto more lines rather than being cut off */
 .cnotes { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.35; color: #c4f1ea; min-width: 0; }
@@ -530,6 +531,9 @@ function normC(c) {
     const g = mkFx(f);
     if (!Array.isArray(g.targets)) g.targets = [];
     if (!Array.isArray(g.condLinks)) g.condLinks = [];
+    // A time limit says whether it was set in rounds or as "until a turn" (limit). Ones from cache v14
+    // and earlier don't, so more than 1 round left is taken as rounds; one at 1 can't be told apart.
+    if (g.kind === 'expire' && g.limit !== 'rounds' && g.limit !== 'turn') g.limit = g.rounds > 1 ? 'rounds' : 'turn';
     return g;
   });
   c.conds = Array.isArray(c.conds) ? c.conds.filter(isObj) : [];
@@ -812,11 +816,11 @@ function concentrationEnded(c, cd, reason) {
   const links = linkedEffects(c.id);
   if (links.length) pushCard({ type: 'concEnd', cid: c.id, name: c.name, spell: cd.spell || '', reason: reason || '', links });
 }
-/* When a time limit or saves end the last thing tied to a caster's concentration (Hold Person running out,
-   or every target making its save), the spell is over, so the caster stops concentrating too. Takes the
-   casters of whatever the app just ended; ends the concentration of any left with nothing tied to it.
-   Logs it for Back when given a log. Removing things by hand doesn't come through here, so it never ends
-   concentration. Returns a line for each, without a final period. */
+/* When the last thing tied to a caster's concentration ends (Hold Person running out, every target making
+   its save, or the last of it removed by hand), the spell is over, so the caster stops concentrating too.
+   Takes the casters of whatever just ended; ends the concentration of any left with nothing tied to it.
+   A caster concentrating with nothing tied to it to begin with (Fly) is never passed in, so keeps it.
+   Logs it for Back when given a log. Returns a line for each, without a final period. */
 function dropIdleConcentration(casterIds, log) {
   const said = [];
   for (const id of new Set(casterIds.filter(Boolean))) {
@@ -848,7 +852,7 @@ function condEndsText(c, cd) {
   }
   if (cd.concBy) { const s = byId(cd.concBy); if (s) bits.push('ends if ' + s.name + ' stops concentrating'); }
   const ends = bits.length ? cap(bits.join('; ')) :
-    cd.key === 'concentrating' ? 'Ends if it takes damage and fails a Con save, or is incapacitated, or once a time limit or saves have ended everything tied to it' : 'Lasts until removed';
+    cd.key === 'concentrating' ? 'Ends if it takes damage and fails a Con save, or is incapacitated, or once everything tied to it has ended' : 'Lasts until removed';
   return { ends, also: also.length ? 'Each turn: ' + also.join('; ') : '' };
 }
 
@@ -1198,9 +1202,22 @@ const listEl = $('#list'), dock = $('#dock'), banner = $('#banner'), toastEl = $
 const announce = text => { announceEl.textContent = text; };
 const btnNext = $('#btnNext'), btnBack = $('#btnBack'), roundLabel = $('#roundLabel');
 
+/* Rounds left on a condition's time limit, when the limit was set in rounds (not "until a turn"); otherwise null */
+function roundsLeft(cid, condId) {
+  let left = null;
+  for (const o of state.combatants) for (const f of o.fx) {
+    if (f.kind !== 'expire' || f.limit !== 'rounds' || f.rounds == null) continue;
+    if (f.condLinks.some(l => l.cid === cid && l.condId === condId)) left = left === null ? f.rounds : Math.min(left, f.rounds);
+  }
+  return left;
+}
+const roundsText = n => n + (n === 1 ? ' round' : ' rounds');
 function condPills(c) {
   const conds = [...c.conds].sort((a, b) => (b.key === 'concentrating') - (a.key === 'concentrating'));
-  return conds.map(cd => '<span class="pill' + condTone(cd.key) + '">' + esc(condLabel(cd)) + '</span>').join('');
+  return conds.map(cd => {
+    const left = roundsLeft(c.id, cd.id);
+    return '<span class="pill' + condTone(cd.key) + '">' + esc(condLabel(cd)) + (left !== null ? '<span class="left"> · ' + roundsText(left) + '</span>' : '') + '</span>';
+  }).join('');
 }
 function rowHTML(c, curId, nextId) {
   const out = isOut(c), down = isDown(c);
@@ -1241,7 +1258,8 @@ function rowHTML(c, curId, nextId) {
       (pct !== null ? '<span class="hp-bar"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></span>' : '');
   }
   const label = c.name + ', initiative ' + (c.init === null ? 'not set' : c.init) + ', HP ' + (c.hp === null ? 'not set' : hpText(c)) +
-    (c.conds.length ? ', ' + c.conds.map(cd => condLabel(cd) + (cd.key === 'custom' && cd.effect ? ' (' + cd.effect + ')' : '')).join(', ') : '') +
+    (c.conds.length ? ', ' + c.conds.map(cd => { const left = roundsLeft(c.id, cd.id);
+      return condLabel(cd) + (cd.key === 'custom' && cd.effect ? ' (' + cd.effect + ')' : '') + (left !== null ? ' (' + roundsText(left) + ' left)' : ''); }).join(', ') : '') +
     (c.id === curId ? ', current turn' : '');
   return '<button type="button" class="' + cls.join(' ') + '" data-id="' + c.id + '" aria-label="' + esc(label) + '">' +
     '<span class="init">' + (c.init === null ? '–' : c.init) + '</span>' +
@@ -1405,8 +1423,9 @@ banner.addEventListener('click', e => {
     if (!owner) return;
     owner.fx = owner.fx.filter(f => f.id !== it.fx.id);
     card.items = card.items.filter(i => i.id !== itemId);
+    const said = dropIdleConcentration([it.fx.concBy]);
     commit();
-    toast('Removed reminder: ' + it.summary, { undo: before });
+    toast('Removed reminder: ' + it.summary + (said.length ? '. ' + said.join('. ') + '.' : ''), { undo: before });
     return;
   }
   if (act === 'act-pass' || act === 'act-fail') {
@@ -1875,7 +1894,7 @@ function openEdit(id, tab = 'hp') {
       '<button type="button" class="btn secondary wide gap" id="condMore">Add with a save or duration, or to several</button>' +
       '<label class="field gap">Note<input id="eNote" class="txt" value="' + esc(c.note) + '" placeholder="Anything else, e.g. Hexed" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60"></label>' +
       rulesHTML()) +
-    pane('fx', '<div id="fxMine"></div><div id="fxOthers"></div><h3>Add a reminder</h3>' + reminderFormHTML(c)) +
+    pane('fx', '<div id="fxMine"></div><div id="fxOthers"></div><p class="form-msg" id="fxMsg"></p><h3>Add a reminder</h3>' + reminderFormHTML(c)) +
     pane('det',
       '<label class="field">Name<input id="eName" class="txt" value="' + esc(c.name) + '" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="40"></label>' +
       segHTML('eSide', [['pc', 'PC'], ['npc', 'Monster']], c.pc ? 'pc' : 'npc') +
@@ -1960,24 +1979,32 @@ function openEdit(id, tab = 'hp') {
         paintHp();
       };
       paintConds();
+      const say = (msgEl, text, err) => { msgEl.textContent = text; msgEl.className = 'form-msg' + (err ? ' err' : ''); };
+      // Removing by hand the last thing tied to a caster's concentration ends it too, and the panel says so
+      const handRemoved = (casterIds, msgEl) => {
+        const said = dropIdleConcentration(casterIds);
+        say(msgEl, said.length ? said.join('. ') + '.' : '');
+      };
+      const removeByHand = cd => { removeCond(c, cd.id, { reason: 'removed by hand' }); handRemoved([cd.concBy], el('condMsg')); };
       el('condChips').addEventListener('click', e => {
         const chip = e.target.closest('[data-cond]');
         if (!chip) return;
         const k = chip.dataset.cond;
         const existing = getCond(c, k);
         if (!existing && isImmune(c, k)) {
-          el('condMsg').textContent = c.name + ' is immune to ' + COND[k].l + '. You can change that under Details.';
+          say(el('condMsg'), c.name + ' is immune to ' + COND[k].l + '. You can change that under Details.', true);
           return;
         }
-        el('condMsg').textContent = '';
-        if (existing) removeCond(c, existing.id, { reason: 'removed by hand' });
+        say(el('condMsg'), '');
+        if (existing) removeByHand(existing);
         else addCond(c, k);
         commit(); paintConds();
       });
       el('condActive').addEventListener('click', e => {
         const rm = e.target.closest('[data-rmcond]');
-        if (!rm) return;
-        removeCond(c, rm.dataset.rmcond, { reason: 'removed by hand' });
+        const cd = rm && c.conds.find(x => x.id === rm.dataset.rmcond);
+        if (!cd) return;
+        removeByHand(cd);
         commit(); paintConds();
       });
       el('condActive').addEventListener('input', e => {
@@ -1993,7 +2020,7 @@ function openEdit(id, tab = 'hp') {
         const x = state.customs[Number(chip.dataset.custom)];
         if (!x) return;
         const ex = findCustom(c, x.name);
-        if (ex) removeCond(c, ex.id);
+        if (ex) removeByHand(ex);
         else if (isSimpleTemplate(x)) addCond(c, 'custom', { name: x.name, effect: x.effect });
         else { openEffect({ targets: [c.id], back: c.id, template: x }); return; }
         commit(); paintConds();
@@ -2007,7 +2034,9 @@ function openEdit(id, tab = 'hp') {
       el('fxMine').addEventListener('click', e => {
         const rm = e.target.closest('[data-rmfx]');
         if (!rm) return;
+        const gone = c.fx.find(f => f.id === rm.dataset.rmfx);
         c.fx = c.fx.filter(f => f.id !== rm.dataset.rmfx);
+        handRemoved([gone && gone.concBy], el('fxMsg'));
         commit(); paintFx(); paintConds();
       });
       el('fxOthers').addEventListener('click', e => {
@@ -2019,8 +2048,9 @@ function openEdit(id, tab = 'hp') {
         if (f) {
           f.targets = f.targets.filter(t => t !== c.id);
           if (!f.targets.length) o.fx = o.fx.filter(x => x.id !== fid);
+          handRemoved([f.concBy], el('fxMsg'));
         }
-        commit(); paintFx();
+        commit(); paintFx(); paintConds();
       });
       wireReminderForm(b, c, () => { paintFx(); paintConds(); });
 
@@ -2280,7 +2310,7 @@ function openEffect({ targets = [], back = null, preset = null, template = null 
           const who = byId(el(time === 'turn' ? 'xTurnWho' : 'xRoundsWho').value) || byId(ids[0]);
           const phase = time === 'turn' ? turnPhase : 'start';
           const skip = time === 'turn' && state.started && state.turnId === who.id && phase === 'end' ? 1 : 0;
-          who.fx.push(mkFx({ phase, kind: 'expire', rounds: time === 'turn' ? 1 : rounds, skip, condLinks: links, auto: true }));
+          who.fx.push(mkFx({ phase, kind: 'expire', limit: time, rounds: time === 'turn' ? 1 : rounds, skip, condLinks: links, auto: true }));
         }
         if (key === 'custom') {
           const endsSpec = { save: withSave ? { ab, dc, phase: savePhase } : null,
@@ -2813,7 +2843,7 @@ function openMenu() {
     '<p class="hint">Reminders pop up when you tap Next turn: end-of-turn ones for the creature finishing, then start-of-turn ones for the creature starting. Saves and damage there can be rolled in the app or entered from the table.</p>' +
     '<p class="hint">A reminder belongs to the creature whose turn sets it off, and can affect itself, other combatants, or whoever you choose each time. That covers things like an engulfing cube or a fire aura.</p>' +
     '<p class="hint">Custom statuses (teal) track things that aren\u2019t official conditions, like Bless, Hunter\u2019s Mark or Rage. They work like conditions: several targets at once, and ended by a save, a time limit or concentration, in any combination. A status’s effect shows on its own line under the name in the list. Add an On its turn reminder, such as Caustic Brew\u2019s 2d4 acid at the start of its turn, and it is added and removed with the status. Saved statuses remember all of this; tap one to reuse it.</p>' +
-    '<p class="hint">A condition or status can end in more than one way at once. Hold Person, for example, has a Wis save at the end of each turn, a 10-round limit, and the caster’s concentration: set all three under How it ends, and whichever comes first ends it. When a time limit or saves have ended everything tied to a caster’s concentration, the caster stops concentrating too.</p>' +
+    '<p class="hint">A condition or status can end in more than one way at once. Hold Person, for example, has a Wis save at the end of each turn, a 10-round limit, and the caster’s concentration: set all three under How it ends, and whichever comes first ends it. When everything tied to a caster’s concentration has ended (by a time limit, saves, or removing it by hand), the caster stops concentrating too.</p>' +
     '<p class="hint">Concentrating creatures have a violet ring. Damage to them brings up a concentration check, and effects tied to their concentration can be removed in one tap when it ends.</p>' +
     '<p class="hint">Saved encounters let you set up fights ahead of time: add the monsters as usual, save them under Saved encounters, then Start one during the session.</p>' +
     '<p class="hint">Monsters at 0 HP are skipped. PCs at 0 HP still get a turn for death saves.</p>' +

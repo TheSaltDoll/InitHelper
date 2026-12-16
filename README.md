@@ -28,7 +28,7 @@ Data is saved on the phone as you go. Safari and the home-screen app keep separa
 
 ## Updating
 
-Upload the changed files to GitHub, replacing the old ones, then open the app while online. It loads the newest version straight away, or, on a slow connection, the next time you open it. Data saved by an earlier version carries over. Each new version also changes the `CACHE` name in `sw.js` so phones replace their saved copy: this version is `initiative-helper-v14`, and the next one is `initiative-helper-v15`.
+Upload the changed files to GitHub, replacing the old ones, then open the app while online. It loads the newest version straight away, or, on a slow connection, the next time you open it. Data saved by an earlier version carries over. Each new version also changes the `CACHE` name in `sw.js` so phones replace their saved copy: this version is `initiative-helper-v15`, and the next one is `initiative-helper-v16`.
 
 ### If saved data can't be read
 
@@ -60,7 +60,7 @@ In the rare case that the phone has no room to keep a copy, the app saves nothin
     - **a time limit:** until the end or start of a chosen creature's next turn, or a number of rounds counted on a chosen creature's turn;
     - **concentration:** it ends if the caster stops concentrating.
 
-    For example, Hold Person is Paralyzed with a Wis save at the end of each turn, a 10-round limit, and the caster's concentration. With none of these set, it stays until you remove it.
+    For example, Hold Person is Paralyzed with a Wis save at the end of each turn, a 10-round limit, and the caster's concentration. With none of these set, it stays until you remove it. A condition or status with a time limit in rounds shows how many are left on its tag in the list, for example "Paralyzed · 3 rounds".
 
   The Conditions tab also has the free-text note and a short rules summary for every condition.
 - **Condition immunities** (under Details, or More details when adding) stop the app from giving a creature those conditions. In its Conditions tab an immune condition is dashed and marked “immune”, and tapping it says why instead of adding it. In the Add condition panel, anyone immune to the condition you pick is marked, and Add leaves them out and says so. A condition the creature already has can still be removed. Invisible and Incapacitated aren't in the list, since no creature is immune to them.
@@ -80,7 +80,12 @@ In the rare case that the phone has no room to keep a copy, the app saves nothin
 - Concentrating creatures have a violet ring and tag.
 - Damage to a concentrating creature brings up a check at DC 10 or half the damage, whichever is higher, which you can roll or enter.
 - Concentration ends on a failed check, at 0 HP, or when the creature becomes incapacitated, paralyzed, petrified, stunned or unconscious. The app then offers to remove every condition and reminder tied to it.
-- It also ends once the spell is over: when a time limit runs out, or saves end it, on the last thing tied to the caster's concentration. For example, Hold Person's 10 rounds run out, or every target makes its save. The popup or the message after the save says so. Back (for a time limit) or Undo (for a save) puts it back. Removing something by hand never ends concentration, and neither does a caster concentrating with nothing tied to it.
+- It also ends once the spell is over, when the last thing tied to the caster's concentration ends:
+  - a time limit runs out (Hold Person's 10 rounds), and the turn popup says so; Back puts it back;
+  - the last target makes its save, and the message after the save says so; Undo puts it back;
+  - you remove the last of it by hand (a condition, a custom status or a reminder), and the panel says so.
+
+  While anything else is still tied to it, such as Hold Person on a second goblin, the caster keeps concentrating. A caster concentrating with nothing tied to it (Fly, say) keeps concentrating until you remove the tag.
 
 ### Dropping to 0 HP
 - Monsters at 0 HP are greyed out and skipped.
