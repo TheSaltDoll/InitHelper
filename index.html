@@ -812,6 +812,24 @@ function concentrationEnded(c, cd, reason) {
   const links = linkedEffects(c.id);
   if (links.length) pushCard({ type: 'concEnd', cid: c.id, name: c.name, spell: cd.spell || '', reason: reason || '', links });
 }
+/* When a time limit or saves end the last thing tied to a caster's concentration (Hold Person running out,
+   or every target making its save), the spell is over, so the caster stops concentrating too. Takes the
+   casters of whatever the app just ended; ends the concentration of any left with nothing tied to it.
+   Logs it for Back when given a log. Removing things by hand doesn't come through here, so it never ends
+   concentration. Returns a line for each, without a final period. */
+function dropIdleConcentration(casterIds, log) {
+  const said = [];
+  for (const id of new Set(casterIds.filter(Boolean))) {
+    const c = byId(id);
+    const cd = c && getCond(c, 'concentrating');
+    if (!cd || linkedEffects(id).length) continue;
+    const i = c.conds.indexOf(cd);
+    if (log) log.push({ t: 'cond', cid: c.id, cond: clone(cd), idx: i });
+    c.conds.splice(i, 1);
+    said.push((cd.spell ? cd.spell : 'What ' + c.name + ' was concentrating on') + ' has ended, so ' + c.name + ' stops concentrating');
+  }
+  return said;
+}
 function condEndsText(c, cd) {
   const bits = [], also = [];
   for (const o of state.combatants) {
@@ -830,7 +848,7 @@ function condEndsText(c, cd) {
   }
   if (cd.concBy) { const s = byId(cd.concBy); if (s) bits.push('ends if ' + s.name + ' stops concentrating'); }
   const ends = bits.length ? cap(bits.join('; ')) :
-    cd.key === 'concentrating' ? 'Ends if it takes damage and fails a Con save, or is incapacitated' : 'Lasts until removed';
+    cd.key === 'concentrating' ? 'Ends if it takes damage and fails a Con save, or is incapacitated, or once a time limit or saves have ended everything tied to it' : 'Lasts until removed';
   return { ends, also: also.length ? 'Each turn: ' + also.join('; ') : '' };
 }
 
@@ -964,6 +982,7 @@ function fxSummary(f, owner) {
 /* Runs a creature's start- or end-of-turn reminders. Logs what changed so Back can undo it. */
 function fireTurn(c, phase, log) {
   const items = [];
+  const casters = [];  // whose concentration held something that ended here
   if (phase === 'start') {
     if (c.react) { log.push({ t: 'react', cid: c.id, v: true }); c.react = false; }
     if (c.la.max && c.la.left !== c.la.max) { log.push({ t: 'la', cid: c.id, v: c.la.left }); c.la.left = c.la.max; }
@@ -981,7 +1000,7 @@ function fireTurn(c, phase, log) {
     if (counted) {
       log.push({ t: 'fx', cid: c.id, fx: clone(f), idx });
       f.rounds -= 1;
-      if (f.rounds <= 0) { expired = true; c.fx.splice(c.fx.indexOf(f), 1); }
+      if (f.rounds <= 0) { expired = true; c.fx.splice(c.fx.indexOf(f), 1); casters.push(f.concBy); }
     }
     if (expired && f.condLinks.length) {
       const ended = [];
@@ -993,6 +1012,7 @@ function fireTurn(c, phase, log) {
         const cd = o.conds[ci];
         log.push({ t: 'cond', cid: o.id, cond: clone(cd), idx: ci });
         o.conds.splice(ci, 1);
+        casters.push(cd.concBy);
         ended.push(condLabel(cd) + ' on ' + o.name);
       }
       const gone = new Set(f.condLinks.map(l => l.cid + '|' + l.condId));
@@ -1010,6 +1030,7 @@ function fireTurn(c, phase, log) {
     if (f.kind === 'expire') continue;
     items.push({ id: uid(), kind: f.kind === 'note' ? 'note' : 'act', cid: c.id, fx: clone(f), summary, counted, left: Math.max(0, f.rounds || 0), expired, status: 'pending' });
   }
+  for (const line of dropIdleConcentration(casters, log)) items.push({ id: uid(), kind: 'info', text: line + '.' });
   return items;
 }
 
@@ -1115,15 +1136,16 @@ function removeCombatant(id) {
 }
 
 /* ================= Resolving reminders ================= */
-function endFxFor(owner, f, tid) {
+function endFxFor(owner, f, tid, casters = []) {
   const ended = [];
   for (const l of f.condLinks.filter(x => x.cid === tid)) {
     const o = byId(l.cid);
     const cd = o && o.conds.find(x => x.id === l.condId);
-    if (cd) { ended.push(condLabel(cd)); removeCond(o, cd.id); }
+    if (cd) { ended.push(condLabel(cd)); casters.push(cd.concBy); removeCond(o, cd.id); }
   }
   const live = owner && owner.fx.find(x => x.id === f.id);
   if (live) {
+    casters.push(live.concBy);
     if (live.affects === 'self') owner.fx = owner.fx.filter(x => x.id !== live.id);
     else if (live.affects === 'list') {
       live.targets = live.targets.filter(x => x !== tid);
@@ -1137,27 +1159,27 @@ function endFxFor(owner, f, tid) {
 function resolveAct(item, amount, picks) {
   const owner = byId(item.cid);
   const f = item.fx;
-  const lines = [];
+  const lines = [], casters = [];
   for (const p of picks) {
     const t = byId(p.id);
     if (!t) continue;
     const passed = p.outcome === 'pass';
     if (f.kind === 'save') {
-      if (passed) { const ended = endFxFor(owner, f, t.id); lines.push(t.name + ' passed' + (ended ? ': ' + ended + ' ends' : '')); }
+      if (passed) { const ended = endFxFor(owner, f, t.id, casters); lines.push(t.name + ' passed' + (ended ? ': ' + ended + ' ends' : '')); }
       else lines.push(t.name + ' failed');
     } else if (f.kind === 'damage') {
       let n = amount;
       if (f.save && passed) n = f.save.onPass === 'half' ? Math.floor(n / 2) : 0;
       let line = n > 0 ? dealDamage(t, n, f.dmg.type).short : t.name + ' no damage';
       if (f.save) line += passed ? ' (saved)' : ' (failed save)';
-      if (f.save && passed && f.save.onPass === 'end') { const ended = endFxFor(owner, f, t.id); line += ended ? ', ' + ended + ' ends' : ', effect ends'; }
+      if (f.save && passed && f.save.onPass === 'end') { const ended = endFxFor(owner, f, t.id, casters); line += ended ? ', ' + ended + ' ends' : ', effect ends'; }
       lines.push(line);
     } else if (f.kind === 'heal') {
       lines.push(applyHeal(t, amount).short);
     }
   }
   item.status = 'done';
-  item.result = lines.join('; ') || 'No one affected';
+  item.result = [lines.join('; ') || 'No one affected'].concat(dropIdleConcentration(casters)).join('. ');
   return item.result;
 }
 function singleTarget(f) {
@@ -2791,7 +2813,7 @@ function openMenu() {
     '<p class="hint">Reminders pop up when you tap Next turn: end-of-turn ones for the creature finishing, then start-of-turn ones for the creature starting. Saves and damage there can be rolled in the app or entered from the table.</p>' +
     '<p class="hint">A reminder belongs to the creature whose turn sets it off, and can affect itself, other combatants, or whoever you choose each time. That covers things like an engulfing cube or a fire aura.</p>' +
     '<p class="hint">Custom statuses (teal) track things that aren\u2019t official conditions, like Bless, Hunter\u2019s Mark or Rage. They work like conditions: several targets at once, and ended by a save, a time limit or concentration, in any combination. A status’s effect shows on its own line under the name in the list. Add an On its turn reminder, such as Caustic Brew\u2019s 2d4 acid at the start of its turn, and it is added and removed with the status. Saved statuses remember all of this; tap one to reuse it.</p>' +
-    '<p class="hint">A condition or status can end in more than one way at once. Hold Person, for example, has a Wis save at the end of each turn, a 10-round limit, and the caster’s concentration: set all three under How it ends, and whichever comes first ends it.</p>' +
+    '<p class="hint">A condition or status can end in more than one way at once. Hold Person, for example, has a Wis save at the end of each turn, a 10-round limit, and the caster’s concentration: set all three under How it ends, and whichever comes first ends it. When a time limit or saves have ended everything tied to a caster’s concentration, the caster stops concentrating too.</p>' +
     '<p class="hint">Concentrating creatures have a violet ring. Damage to them brings up a concentration check, and effects tied to their concentration can be removed in one tap when it ends.</p>' +
     '<p class="hint">Saved encounters let you set up fights ahead of time: add the monsters as usual, save them under Saved encounters, then Start one during the session.</p>' +
     '<p class="hint">Monsters at 0 HP are skipped. PCs at 0 HP still get a turn for death saves.</p>' +

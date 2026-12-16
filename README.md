@@ -28,7 +28,7 @@ Data is saved on the phone as you go. Safari and the home-screen app keep separa
 
 ## Updating
 
-Upload the changed files to GitHub, replacing the old ones, then open the app while online. It loads the newest version straight away, or, on a slow connection, the next time you open it. Data saved by an earlier version carries over. Each new version also changes the `CACHE` name in `sw.js` so phones replace their saved copy: this version is `initiative-helper-v13`, and the next one is `initiative-helper-v14`.
+Upload the changed files to GitHub, replacing the old ones, then open the app while online. It loads the newest version straight away, or, on a slow connection, the next time you open it. Data saved by an earlier version carries over. Each new version also changes the `CACHE` name in `sw.js` so phones replace their saved copy: this version is `initiative-helper-v14`, and the next one is `initiative-helper-v15`.
 
 ### If saved data can't be read
 
@@ -80,6 +80,7 @@ In the rare case that the phone has no room to keep a copy, the app saves nothin
 - Concentrating creatures have a violet ring and tag.
 - Damage to a concentrating creature brings up a check at DC 10 or half the damage, whichever is higher, which you can roll or enter.
 - Concentration ends on a failed check, at 0 HP, or when the creature becomes incapacitated, paralyzed, petrified, stunned or unconscious. The app then offers to remove every condition and reminder tied to it.
+- It also ends once the spell is over: when a time limit runs out, or saves end it, on the last thing tied to the caster's concentration. For example, Hold Person's 10 rounds run out, or every target makes its save. The popup or the message after the save says so. Back (for a time limit) or Undo (for a save) puts it back. Removing something by hand never ends concentration, and neither does a caster concentrating with nothing tied to it.
 
 ### Dropping to 0 HP
 - Monsters at 0 HP are greyed out and skipped.
