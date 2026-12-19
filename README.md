@@ -28,7 +28,7 @@ Data is saved on the phone as you go. Safari and the home-screen app keep separa
 
 ## Updating
 
-Upload the changed files to GitHub, replacing the old ones, then open the app while online. It loads the newest version straight away, or, on a slow connection, the next time you open it. Data saved by an earlier version carries over. Each new version also changes the `CACHE` name in `sw.js` so phones replace their saved copy: this version is `initiative-helper-v15`, and the next one is `initiative-helper-v16`.
+Upload the changed files to GitHub, replacing the old ones, then open the app while online. It loads the newest version straight away, or, on a slow connection, the next time you open it. Data saved by an earlier version carries over. Each new version also changes the `CACHE` name in `sw.js` so phones replace their saved copy: this version is `initiative-helper-v16`, and the next one is `initiative-helper-v17`.
 
 ### If saved data can't be read
 
@@ -49,10 +49,10 @@ In the rare case that the phone has no room to keep a copy, the app saves nothin
 - **Initiative** lets you type everyone's initiative on one screen or roll for the monsters.
 - **Start combat / Next turn** moves the highlight down the order and wraps to the top, adding one to the round each time.
 - **Back** undoes the last Next turn, including reminder countdowns and conditions that ended. HP changes stay as they are.
-- **Changing initiative mid-combat** (on the Initiative screen or under Details) never skips anyone or gives anyone a second turn. The current turn carries on, and Next goes to whoever was next anyway. A creature whose new place has already passed this round acts there from next round. A combatant added mid-round acts this round only if its place is still to come.
+- **Changing initiative mid-combat** never skips anyone or gives anyone a second turn. However it changes (typed or rolled on the Initiative screen or under Details, a new init bonus or tie order, or Wild Shape), the combatant keeps its place for the rest of the round and moves to its new place when the next round starts. Until then its row is tagged “moves next round”. A combatant added mid-round acts this round only if its place is still to come. So does a PC added with its initiative blank, once you type it in.
 
 ### A combatant's panel (tap a row)
-- **HP:** use the keypad with **Damage**, **Heal** or **Temp HP**. Pick a damage type to apply resistances automatically. Temporary HP absorbs damage first, and every change shows an Undo button for a few seconds. **Reaction used** clears itself at the start of the creature's turn. Legendary action and resistance counters appear here once they're set under Details.
+- **HP:** use the keypad with **Damage**, **Heal** or **Temp HP**. Pick a damage type to apply resistances automatically. Temporary HP absorbs damage first, and every change shows an Undo button for a few seconds. **Reaction used** clears itself at the start of the creature's turn. Legendary action and resistance counters appear here once they're set under Details. **Wild Shape** is at the bottom (see below).
 - **Conditions:** tap any of the 15 conditions, or Concentrating, to add or remove it. Exhaustion has a level from 1 to 6, and Concentrating can name the spell. **Add with a save or duration, or to several** lets you:
   - give one condition to several combatants at once;
   - choose how it ends, under **How it ends**. Use any of these together, and whichever happens first ends it:
@@ -87,6 +87,17 @@ In the rare case that the phone has no room to keep a copy, the app saves nothin
 
   While anything else is still tied to it, such as Hold Person on a second goblin, the caster keeps concentrating. A caster concentrating with nothing tied to it (Fly, say) keeps concentrating until you remove the tag.
 
+### Wild Shape
+Any combatant can take a beast's form: a druid, or a monster that shapechanges.
+
+- **Wild Shape** (at the bottom of the HP tab) asks for the beast's name, hit points (a number, or dice like `5d10+5` rolled for you), initiative bonus, Str, Dex and Con saves, and damage resistances, immunities and vulnerabilities. Beasts you've used are listed under **Used before**, and one tap fills everything in.
+- The combatant takes the beast's HP, init bonus, Str, Dex and Con saves and damage resistances. Its Int, Wis and Cha saves, conditions, notes, reminders and concentration stay as they are, and so does any temporary HP. The app remembers its own HP, bonus, saves and resistances.
+- Initiative keeps its roll and takes the new bonus: a druid at 15 with +2 who becomes a bear with +0 is at 13. Before initiative is rolled, the bonus is simply swapped. In combat, the new place takes effect next round (see Turn order).
+- The row has a leaf-green **Wild Shape** tag and shows the beast's HP, with the combatant's own HP in small type under it. Healing heals the beast, up to its max.
+- **Revert to normal form** (on the HP tab) brings back the combatant's own HP as they were when it shifted, and its own bonus, saves and resistances.
+- **Reaching 0 HP in beast form** reverts it, and the damage left over carries over to its own HP. A PC can then drop to 0 as usual, and massive damage is measured against its own max. A concentrating creature makes one check for the whole hit.
+- Shifting and reverting have Undo, and a forced revert is undone with the damage's Undo. Wild Shape's uses and its time limit aren't tracked.
+
 ### Dropping to 0 HP
 - Monsters at 0 HP are greyed out and skipped.
 - PCs at 0 HP become unconscious and prone, and get a death save at the start of their turn. Tap Success or Failure, or roll or enter the d20: a 1 counts as two failures, and a 20 brings them back with 1 HP.
@@ -102,14 +113,15 @@ Set up fights before the session and call them up when you need them.
 3. **During the session,** open Saved encounters and tap **Start**. It replaces any monsters in the list and resets the round, like New encounter, and your PCs stay. It then rolls fresh HP for monsters that have HP dice and initiative for every monster (separately or shared, as the box above the list says), and opens the Initiative screen so you can type in the PCs' rolls. If a fight is under way, Start asks you to tap again first. Undo on the Initiative screen puts things back as they were.
 4. **Delete** an encounter once you've used it. Each one shows when you started it, so you can see which are done.
 
-Saving under a name that's already in the list replaces that encounter. To change one, start it, make your changes, and save it again under the same name. Monsters added with a plain number for Max HP keep that number; you can give a monster HP dice later under Details. Every action here has Undo, and Clear everything keeps your saved encounters.
+Saving under a name that's already in the list replaces that encounter. To change one, start it, make your changes, and save it again under the same name. Monsters added with a plain number for Max HP keep that number; you can give a monster HP dice later under Details. A monster saved in beast form starts in it, with its beast HP as saved; its HP dice roll fresh HP for its own form. Every action here has Undo, and Clear everything keeps your saved encounters.
 
 ### Menu (⋯)
 - **Add a condition or status to several** opens the Add condition panel with no one picked yet, so you can choose several combatants at once.
 - **Saved encounters** (see above), with how many are saved.
 - **New encounter** clears the monsters and keeps PCs' HP, notes and exhaustion. Saved custom status names stay available.
 - **Forget saved custom statuses** empties the quick-tap list. Statuses already on combatants stay.
-- **Clear everything** empties the list and resets the round. Saved encounters and custom statuses are kept.
+- **Forget saved beast forms** empties the Used before list in the Wild Shape panel. Anyone in beast form stays that way.
+- **Clear everything** empties the list and resets the round. Saved encounters, custom statuses and beast forms are kept.
 - **Keep screen awake**, shown only if the phone supports it.
 - **Set-aside data**, shown only when saved data couldn't be read (see above).
 

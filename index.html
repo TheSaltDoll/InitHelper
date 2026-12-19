@@ -124,7 +124,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .pill.dim { background: transparent; border: 0; color: var(--mist); padding: 2px 6px 2px 0; }
 .pill.ds { background: #2a1d22; border-color: #5a3036; color: #ffcdc8; }
 .pill.custom { background: #16353a; border-color: #2f7a74; color: #c4f1ea; }
-.pill .left { font-weight: 400; opacity: .8; }  /* rounds left on a time limit: "Paralyzed · 2 rounds" */
+.pill .left { font-weight: 400; opacity: .8; }
+/* Wild Shape is leaf green */
+.pill.shape { background: #1c2b1a; border-color: #4f7a3f; color: #cfe8bf; font-weight: 600; }
+.hp-own { display: block; margin-top: 3px; font-size: 12px; color: var(--mist); }  /* rounds left on a time limit: "Paralyzed · 2 rounds" */
 .fxs { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--mist); min-width: 0; }
 /* A custom status's note, each on a line of its own and wrapping onto more lines rather than being cut off */
 .cnotes { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.35; color: #c4f1ea; min-width: 0; }
@@ -321,6 +324,8 @@ select.txt {
 .chip.conc.on { background: #3b2f6b; border-color: var(--conc); color: #efe8ff; }
 .chip.custom { color: #9fe3d8; border-color: #2a5c58; }
 .chip.custom.on { background: #1d4a47; border-color: #3fa396; color: #e2fbf7; }
+.chip.shape { color: #bfe0a8; border-color: #3f5e33; }
+.chip.shape.on { background: #2a4523; border-color: #6a9a55; color: #effae6; }
 .chip em { font-style: normal; font-weight: 700; margin-left: 5px; }
 /* A condition this creature is immune to: dashed and faint, with "immune" on its own line */
 .chip.immune { color: var(--faint); border-style: dashed; }
@@ -367,6 +372,8 @@ select.txt {
 .act.temp { background: #1d3540; border: 1px solid #2d5363; color: #ade6f4; }
 .act.dmg { background: var(--blood); color: #fff; }
 .act:active { filter: brightness(1.15); }
+.ws-box { margin-top: 12px; padding: 12px; border-radius: 12px; background: #1a2419; border: 1px solid #4f7a3f; }
+.hpn-shape { display: block; margin-top: 5px; font-size: 14px; font-weight: 600; color: #cfe8bf; }
 .ds-box { margin-bottom: 12px; padding: 12px; border-radius: 12px; background: #2a1d22; border: 1px solid #5a3036; }
 .ds-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px; font-size: 15px; }
 /* Each pip is a 44-point button; the circle drawn inside it stays 34 points */
@@ -501,6 +508,7 @@ const IMMUNE_CONDS = CONDS.map(c => c.k).filter(k => !['concentrating', 'invisib
 const isImmune = (c, key) => !!c && Array.isArray(c.condImm) && c.condImm.includes(key);
 const INCAP = new Set(['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious']);
 const ABILS = [['str', 'Str'], ['dex', 'Dex'], ['con', 'Con'], ['int', 'Int'], ['wis', 'Wis'], ['cha', 'Cha']];
+const PHYS = ['str', 'dex', 'con'];  // the saves a Wild Shape form replaces
 const AB = Object.fromEntries(ABILS);
 const DTYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder'];
 const PASS_TXT = { half: 'for half', none: 'to avoid', end: 'to end it' };
@@ -513,7 +521,7 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function fresh() {
-  return { v: 2, combatants: [], round: 1, started: false, turnId: null, cursor: null, acted: [], nextSeq: 1, history: [], wake: false, cards: [], customs: [], encounters: [],
+  return { v: 2, combatants: [], round: 1, started: false, turnId: null, cursor: null, acted: [], nextSeq: 1, history: [], wake: false, cards: [], customs: [], encounters: [], forms: [],
     initEach: true };  // remembered: roll each monster's initiative separately (true) or one roll per kind
 }
 function mkFx(o) {
@@ -554,7 +562,22 @@ function normC(c) {
   if (c.init === undefined) c.init = null;
   if (c.hp === undefined) c.hp = null;
   if (c.max === undefined) c.max = null;
+  // Wild Shape: c.shape.self keeps its own HP, init bonus, Str/Dex/Con saves and damage resistances while in beast form
+  const ws = isObj(c.shape) && isObj(c.shape.self) ? c.shape.self : null;
+  c.shape = ws ? { name: String(c.shape.name || ''), self: { hp: num(ws.hp), max: num(ws.max), mod: Number(ws.mod) || 0,
+    saves: Object.fromEntries(PHYS.map(a => [a, Number(ws.saves && ws.saves[a]) || 0])), res: dmgTypes(ws.res), imm: dmgTypes(ws.imm), vul: dmgTypes(ws.vul) } } : null;
+  const k = c.place;  // this round's place (see placeOf)
+  if (isObj(k) && (k.init === null || typeof k.init === 'number') && typeof k.mod === 'number' && typeof k.seq === 'number') c.place = { init: k.init, mod: k.mod, seq: k.seq };
+  else delete c.place;
   return c;
+}
+const dmgTypes = a => Array.isArray(a) ? DTYPES.filter(t => a.includes(t)) : [];
+/* A saved Wild Shape form: { name, hp: '34' or '5d10+5', mod, saves: {str, dex, con}, res, imm, vul }. Null if unusable. */
+function normForm(f) {
+  const name = typeof f.name === 'string' ? f.name.trim() : '';
+  if (!name) return null;
+  return { name, hp: typeof f.hp === 'string' && validExpr(f.hp) ? normExpr(f.hp) : '', mod: Number(f.mod) || 0,
+    saves: Object.fromEntries(PHYS.map(a => [a, Number(f.saves && f.saves[a]) || 0])), res: dmgTypes(f.res), imm: dmgTypes(f.imm), vul: dmgTypes(f.vul) };
 }
 /* How a saved custom status ends: { save: {ab, dc, phase} | null, time: {type: 'turn', phase} | {type: 'rounds', rounds} | null }.
    Both can be set (Hold Person: a save each turn, up to 10 rounds); concentration is kept separately, as conc.
@@ -573,7 +596,8 @@ function normEnds(e) {
 function normalize(s) {
   const st = Object.assign(fresh(), isObj(s) ? s : {});
   // Drop broken entries one by one rather than losing everything to one bad item.
-  ['combatants', 'history', 'cards', 'customs', 'encounters'].forEach(k => { st[k] = Array.isArray(st[k]) ? st[k].filter(isObj) : []; });
+  ['combatants', 'history', 'cards', 'customs', 'encounters', 'forms'].forEach(k => { st[k] = Array.isArray(st[k]) ? st[k].filter(isObj) : []; });
+  st.forms = st.forms.map(normForm).filter(Boolean);
   if (st.v !== 2) st.history = [];
   st.cards = st.cards.filter(k => typeof k.type === 'string' &&
     (k.type !== 'turn' || Array.isArray(k.items)) && (k.type !== 'concEnd' || Array.isArray(k.links)));
@@ -589,6 +613,8 @@ function normalize(s) {
     e.monsters = e.monsters.filter(isObj);
     e.monsters.forEach(m => { normC(m); m.pc = false; });
   });
+  st.combatants.forEach(c => { if (!st.started) delete c.place; });
+  fillPlaces(st);
   if (!st.started) { st.cursor = null; st.acted = []; }
   else if (!isObj(st.cursor) || !Array.isArray(st.acted)) resyncTurn(st);  // saved before turns tracked these
   else {
@@ -632,7 +658,7 @@ function save() {
 }
 const snap = () => JSON.stringify(state);
 const clone = o => JSON.parse(JSON.stringify(o));
-function commit() { pruneCards(); save(); render(); hideToast(); }
+function commit() { fillPlaces(); pruneCards(); save(); render(); hideToast(); }
 
 function blank(o) {
   return normC(Object.assign({ id: uid(), seq: state.nextSeq++, name: '', pc: false, init: null, mod: 0, hp: null, max: null, temp: 0, note: '' }, o));
@@ -699,38 +725,56 @@ function cmpKey(a, b) {
   if (a.mod !== b.mod) return b.mod - a.mod;
   return a.seq - b.seq;
 }
-function sorted() { return [...state.combatants].sort(cmpKey); }
 function keyOf(c) { return { init: c.init, mod: c.mod, seq: c.seq }; }
+/* A combatant's place in this round's order. c.place is its key as the round started: a change to its
+   initiative, init bonus or tie order mid-round (typed, rolled, Wild Shape) takes effect at the start of
+   the next round, so it never costs a combatant its turn or gives it a second one. Before combat, and
+   for anyone without a place, it's the current key. So is it for anyone the round started without an
+   initiative (a PC added with it blank): it takes its place when its initiative is typed, one keystroke
+   at a time, and acts this round only if that place is still to come, like anyone added mid-round. */
+const fixedPlace = c => c.place && c.place.init !== null ? c.place : null;
+const placeOf = c => fixedPlace(c) || keyOf(c);
+const movesNextRound = c => !!fixedPlace(c) && cmpKey(c.place, keyOf(c)) !== 0;
+function sorted() { return [...state.combatants].sort((a, b) => cmpKey(placeOf(a), placeOf(b))); }  // this round's order
+function byInitiative() { return [...state.combatants].sort(cmpKey); }                                 // the order from next round
+/* Gives a place to anyone in the fight without one (added mid-round, or saved by cache v15 and earlier). */
+function fillPlaces(st = state) {
+  if (st.started) st.combatants.forEach(c => { if (!c.place) c.place = keyOf(c); });
+}
 
 /* Whose turn is next.
-   state.cursor is the place in the order where the current turn started, and state.acted lists
-   who has had a turn this round. Next is the first creature at or after the cursor that hasn't
-   acted; when no one is left, a new round starts at the top. So changing initiative mid-round,
-   even the current creature's, never skips anyone or gives anyone two turns: a creature whose
-   new place has already passed this round acts there from next round. A creature added mid-round
-   acts this round only if its place is still to come, as in the rules. */
-function upcoming(order = sorted()) {
-  const live = order.filter(c => !isOut(c));
-  if (!live.length) return null;
-  if (!state.started) return { c: live[0], wraps: false };
+   state.cursor is the place where the current turn started, and state.acted lists who has had a
+   turn this round. Next is the first creature, in this round's order, at or after the cursor that
+   hasn't acted; when no one is left, a new round starts at the top of the order by initiative.
+   A creature added mid-round gets its place then, so it acts this round only if that place is still
+   to come, as in the rules. skipId leaves one combatant out (one about to be removed). */
+function upcoming(skipId = null) {
+  const can = x => !isOut(x) && x.id !== skipId;
+  const top = byInitiative().filter(can);
+  if (!top.length) return null;
+  if (!state.started) return { c: top[0], wraps: false };
   const acted = new Set(state.acted), at = state.cursor;
-  const c = live.find(x => !acted.has(x.id) && (!at || cmpKey(x, at) >= 0));
-  return c ? { c, wraps: false } : { c: live[0], wraps: true };
+  const c = sorted().filter(can).find(x => !acted.has(x.id) && (!at || cmpKey(placeOf(x), at) >= 0));
+  return c ? { c, wraps: false } : { c: top[0], wraps: true };
 }
 function startTurnOf(c, wraps) {
+  if (!state.started || wraps) state.combatants.forEach(x => { x.place = keyOf(x); });  // a new round: everyone moves to their new places
   if (!state.started) { state.started = true; state.round = 1; state.acted = []; }
   else if (wraps) { state.round += 1; state.acted = []; }
   state.turnId = c.id;
-  state.cursor = keyOf(c);
+  state.cursor = placeOf(c);
   state.acted.push(c.id);
 }
-function endCombat() { state.started = false; state.turnId = null; state.round = 1; state.cursor = null; state.acted = []; }
+function endCombat() {
+  state.started = false; state.turnId = null; state.round = 1; state.cursor = null; state.acted = [];
+  state.combatants.forEach(c => { delete c.place; });
+}
 /* Rebuilds cursor and acted from the current turn's place in the order:
    for saves from before these existed, and for Back without a history record. */
 function resyncTurn(st = state) {
-  const order = [...st.combatants].sort(cmpKey);
+  const order = [...st.combatants].sort((a, b) => cmpKey(placeOf(a), placeOf(b)));
   const i = order.findIndex(c => c.id === st.turnId);
-  st.cursor = i < 0 ? null : keyOf(order[i]);
+  st.cursor = i < 0 ? null : placeOf(order[i]);
   st.acted = i < 0 ? [] : order.slice(0, i + 1).map(c => c.id);
 }
 
@@ -856,6 +900,37 @@ function condEndsText(c, cd) {
   return { ends, also: also.length ? 'Each turn: ' + also.join('; ') : '' };
 }
 
+/* ================= Wild Shape ================= */
+/* In beast form a combatant takes the beast's HP, init bonus, Str/Dex/Con saves and damage resistances in
+   place of its own, which wait in c.shape.self; so damage, healing, saves and initiative just use the
+   beast's. Temporary HP stay as they are. Initiative keeps its roll and only the bonus part changes; a new
+   place in the order takes effect at the start of the next round (see placeOf). */
+function swapBonus(c, mod) {
+  if (c.init !== null) c.init = c.init - c.mod + mod;
+  c.mod = mod;
+}
+function wildShape(c, form, hp) {
+  c.shape = { name: form.name, self: { hp: c.hp, max: c.max, mod: c.mod, saves: Object.fromEntries(PHYS.map(a => [a, c.saves[a]])),
+    res: [...c.res], imm: [...c.imm], vul: [...c.vul] } };
+  swapBonus(c, form.mod);
+  c.hp = hp; c.max = hp;
+  PHYS.forEach(a => { c.saves[a] = form.saves[a] || 0; });
+  c.res = [...form.res]; c.imm = [...form.imm]; c.vul = [...form.vul];
+}
+/* Back to normal form, with its own HP as they were when it shifted */
+function revertShape(c) {
+  const own = c.shape.self;
+  swapBonus(c, own.mod);
+  c.hp = own.hp; c.max = own.max;
+  PHYS.forEach(a => { c.saves[a] = own.saves[a] || 0; });
+  c.res = [...own.res]; c.imm = [...own.imm]; c.vul = [...own.vul];
+  c.shape = null;
+}
+/* Beast forms you've used are kept for quick reuse, most recent first. */
+function rememberForm(f) {
+  state.forms = [f].concat(state.forms.filter(x => x.name.toLowerCase() !== f.name.toLowerCase())).slice(0, 16);
+}
+
 /* ================= Damage & healing ================= */
 function typeAdjust(t, n, type) {
   if (!type) return { n, note: '' };
@@ -873,14 +948,23 @@ function dealDamage(t, raw, type) {
 }
 function applyDamage(c, n, typeTxt = '', extra = '') {
   if (c.hp === null) return { msg: c.name + ' has no HP set.', short: c.name + ' (no HP set)' };
-  const wasZero = c.hp <= 0;
   let rest = n, absorbed = 0;
   if (c.temp > 0) { absorbed = Math.min(c.temp, rest); c.temp -= absorbed; rest -= absorbed; }
+  const tempTxt = absorbed ? ' (' + absorbed + ' to temp HP)' : '';
+  // Wild Shape: a beast form dropping to 0 HP reverts to normal form, and the damage left over carries over to it
+  let reverted = '';
+  if (c.shape && rest > 0 && rest >= c.hp) {
+    const form = c.shape.name || 'beast';
+    rest -= c.hp;
+    revertShape(c);
+    reverted = tempTxt + '. The ' + form + ' form drops to 0 HP, so ' + c.name + ' reverts to normal form' + (rest ? ' and takes the other ' + rest : '');
+  }
+  const wasZero = c.hp <= 0;
   const before = c.hp;
   c.hp = Math.max(0, c.hp - rest);
   const overflow = rest - before;
-  const base = c.name + ' takes ' + n + typeTxt + ' damage' + extra;
-  const short = c.name + ' −' + n + extra;
+  const base = c.name + ' takes ' + n + typeTxt + ' damage' + extra + reverted;
+  const short = c.name + ' −' + n + extra + (reverted ? ' (reverts to normal form)' : '');
   let concNote = '';
   if (isConc(c)) {
     if (c.hp === 0) { endConcentration(c, 'dropped to 0 HP'); concNote = ' Concentration ends.'; }
@@ -907,7 +991,7 @@ function applyDamage(c, n, typeTxt = '', extra = '') {
   } else if (!c.pc && c.hp === 0 && before > 0) {
     msg = base + ' and is defeated.';
   } else {
-    msg = base + (absorbed ? ' (' + absorbed + ' to temp HP)' : '') + '. HP ' + hpText(c) + '.';
+    msg = base + (reverted ? '' : tempTxt) + '. HP ' + hpText(c) + '.';
   }
   return { msg: msg + concNote, short };
 }
@@ -1040,13 +1124,13 @@ function fireTurn(c, phase, log) {
 
 /* ================= Turn flow ================= */
 function nextTurn() {
-  const order = sorted();
-  const up = upcoming(order);
+  const up = upcoming();
   if (!up) {
     toast(state.combatants.length ? 'No one can act. Heal someone or add combatants.' : 'Add combatants to start combat.');
     return;
   }
   const rec = { turnId: state.turnId, round: state.round, started: state.started, cursor: state.cursor, acted: [...state.acted],
+    places: Object.fromEntries(state.combatants.map(c => [c.id, c.place || null])),  // so Back into the last round restores its order
     log: [], cards: JSON.stringify(state.cards.filter(k => k.type === 'turn')) };
   state.cards = state.cards.filter(k => k.type !== 'turn');
   const cur = state.started ? byId(state.turnId) : null;
@@ -1094,6 +1178,7 @@ function prevTurn() {
       else if (e.t === 'la') c.la.left = e.v;
     }
     state.cards = JSON.parse(rec.cards).concat(state.cards.filter(k => k.type !== 'turn'));
+    if (isObj(rec.places)) state.combatants.forEach(c => { if (rec.places[c.id]) c.place = rec.places[c.id]; else delete c.place; });
     if (!rec.started) endCombat();
     else if (byId(rec.turnId)) {
       state.turnId = rec.turnId; state.round = rec.round;
@@ -1115,7 +1200,7 @@ function removeCombatant(id) {
   if (!c) return;
   const concCd = getCond(c, 'concentrating');
   if (state.started && state.turnId === id) {
-    const up = upcoming(sorted().filter(x => x.id !== id));
+    const up = upcoming(id);
     if (up) startTurnOf(up.c, up.wraps); else endCombat();
     state.history = [];
     state.cards = state.cards.filter(k => k.type !== 'turn');
@@ -1237,12 +1322,13 @@ function rowHTML(c, curId, nextId) {
   else if (down) tag = '<span class="tag down">down</span>';
   else if (c.id === nextId) tag = '<span class="tag upnext">up next</span>';
 
-  let tags = condPills(c);
+  let tags = (c.shape ? '<span class="pill shape">Wild Shape: ' + esc(c.shape.name || 'beast') + '</span>' : '') + condPills(c);
   if (c.note) tags += '<span class="pill note">' + esc(c.note) + '</span>';
   if (down && !c.ds.stable) tags += '<span class="pill ds">Death saves: ' + c.ds.s + ' passed, ' + c.ds.f + ' failed</span>';
   if (c.react) tags += '<span class="pill dim">reaction used</span>';
   if (c.la.max) tags += '<span class="pill dim">Leg. actions ' + c.la.left + '/' + c.la.max + '</span>';
   if (c.lr.max) tags += '<span class="pill dim">Leg. resistance ' + c.lr.left + '/' + c.lr.max + '</span>';
+  if (state.started && movesNextRound(c)) tags += '<span class="pill dim">moves next round</span>';
 
   const notes = c.conds.filter(cd => cd.key === 'custom' && cd.effect).map(cd =>
     '<span><b>' + esc(condLabel(cd)) + ':</b> ' + esc(cd.effect) + '</span>').join('');
@@ -1255,11 +1341,14 @@ function rowHTML(c, curId, nextId) {
     hp = (c.temp ? '<span class="hp-temp">+' + c.temp + ' temp</span>' : '') +
       '<span class="hp-cur">' + c.hp + '</span>' +
       (c.max != null ? '<span class="hp-max">/' + c.max + '</span>' : '') +
-      (pct !== null ? '<span class="hp-bar"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></span>' : '');
+      (pct !== null ? '<span class="hp-bar"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></span>' : '') +
+      (c.shape ? '<span class="hp-own">own ' + (c.shape.self.hp === null ? '–' : hpText(c.shape.self)) + '</span>' : '');
   }
   const label = c.name + ', initiative ' + (c.init === null ? 'not set' : c.init) + ', HP ' + (c.hp === null ? 'not set' : hpText(c)) +
     (c.conds.length ? ', ' + c.conds.map(cd => { const left = roundsLeft(c.id, cd.id);
       return condLabel(cd) + (cd.key === 'custom' && cd.effect ? ' (' + cd.effect + ')' : '') + (left !== null ? ' (' + roundsText(left) + ' left)' : ''); }).join(', ') : '') +
+    (c.shape ? ', in ' + (c.shape.name || 'beast') + ' form, own HP ' + (c.shape.self.hp === null ? 'not set' : hpText(c.shape.self)) : '') +
+    (state.started && movesNextRound(c) ? ', moves to its new place next round' : '') +
     (c.id === curId ? ', current turn' : '');
   return '<button type="button" class="' + cls.join(' ') + '" data-id="' + c.id + '" aria-label="' + esc(label) + '">' +
     '<span class="init">' + (c.init === null ? '–' : c.init) + '</span>' +
@@ -1274,7 +1363,7 @@ function rowHTML(c, curId, nextId) {
 
 function render() {
   const order = sorted();
-  const up = upcoming(order);
+  const up = upcoming();
   const curId = state.started ? state.turnId : null;
   if (state.started) {
     roundLabel.className = 'round';
@@ -1685,23 +1774,7 @@ function statsHTML(t, saveHint) {
 function wireStats(root, t, onChange, onLegendary) {
   const el = id => $('#' + id, root);
   ABILS.forEach(([k]) => wireStepper(el('sv-' + k), () => t.saves[k], v => { t.saves[k] = v; onChange(); }, -5, 20));
-  const kindOfDmg = d => t.imm.includes(d) ? 'imm' : t.res.includes(d) ? 'res' : t.vul.includes(d) ? 'vul' : '';
-  const paintDmg = () => {
-    el('dmgChips').innerHTML = DTYPES.map(d => {
-      const st = kindOfDmg(d), tag = { res: '½', imm: 'immune', vul: '×2' }[st] || '';
-      return '<button type="button" class="chip ' + st + '" data-dt="' + d + '">' + cap(d) + (tag ? '<em>' + tag + '</em>' : '') + '</button>';
-    }).join('');
-  };
-  paintDmg();
-  el('dmgChips').addEventListener('click', e => {
-    const chip = e.target.closest('[data-dt]');
-    if (!chip) return;
-    const d = chip.dataset.dt, st = kindOfDmg(d);
-    t.res = t.res.filter(x => x !== d); t.imm = t.imm.filter(x => x !== d); t.vul = t.vul.filter(x => x !== d);
-    const nextSt = { '': 'res', res: 'imm', imm: 'vul', vul: '' }[st];
-    if (nextSt) t[nextSt].push(d);
-    onChange(); paintDmg();
-  });
+  wireDmgChips(el('dmgChips'), t, onChange);
   const paintImm = () => {
     el('condImmChips').innerHTML = IMMUNE_CONDS.map(k => {
       const on = t.condImm.includes(k);
@@ -1721,6 +1794,28 @@ function wireStats(root, t, onChange, onLegendary) {
   wireStepper(el('lrMax'), () => t.lr.max, v => { t.lr.max = v; t.lr.left = v; legend(); }, 0, 5, String);
 }
 
+/* Damage-type chips that cycle through resistant, immune, vulnerable and normal, on t.res / t.imm / t.vul.
+   Returns its repaint, for when t changes from outside. */
+function wireDmgChips(box, t, onChange) {
+  const kindOfDmg = d => t.imm.includes(d) ? 'imm' : t.res.includes(d) ? 'res' : t.vul.includes(d) ? 'vul' : '';
+  const paint = () => {
+    box.innerHTML = DTYPES.map(d => {
+      const st = kindOfDmg(d), tag = { res: '½', imm: 'immune', vul: '×2' }[st] || '';
+      return '<button type="button" class="chip ' + st + '" data-dt="' + d + '">' + cap(d) + (tag ? '<em>' + tag + '</em>' : '') + '</button>';
+    }).join('');
+  };
+  paint();
+  box.addEventListener('click', e => {
+    const chip = e.target.closest('[data-dt]');
+    if (!chip) return;
+    const d = chip.dataset.dt, st = kindOfDmg(d);
+    t.res = t.res.filter(x => x !== d); t.imm = t.imm.filter(x => x !== d); t.vul = t.vul.filter(x => x !== d);
+    const nextSt = { '': 'res', res: 'imm', imm: 'vul', vul: '' }[st];
+    if (nextSt) t[nextSt].push(d);
+    onChange(); paint();
+  });
+  return paint;
+}
 function hpNowHTML(c) {
   if (c.hp === null) return '<span class="hpn-none">HP not set. Add it under Details.</span>';
   let state2 = '';
@@ -1729,7 +1824,16 @@ function hpNowHTML(c) {
   else if (isDown(c)) state2 = c.ds.stable ? 'Down and stable' : 'Down, making death saves';
   return '<span class="hpn-cur">' + c.hp + '</span>' + (c.max != null ? '<span class="hpn-max">/ ' + c.max + '</span>' : '') +
     (c.temp ? '<span class="hpn-temp">+' + c.temp + ' temporary HP</span>' : '') +
+    (c.shape ? '<span class="hpn-shape">' + esc(c.shape.name || 'Beast') + ' form; own HP ' + (c.shape.self.hp === null ? 'not set' : esc(hpText(c.shape.self))) + '</span>' : '') +
     (state2 ? '<span class="hpn-state">' + state2 + '</span>' : '');
+}
+function wsBoxHTML(c) {
+  if (!c.shape) return '<button type="button" class="btn secondary wide gap" id="wsOpen">Wild Shape</button>';
+  const own = c.shape.self;
+  return '<div class="ws-box"><div class="ci-name">Wild Shape: ' + esc(c.shape.name || 'beast') + '</div>' +
+    '<p class="hint first" style="margin-top:4px">' + esc(poss(c.name)) + ' own HP (' + (own.hp === null ? 'not set' : esc(hpText(own))) + '), initiative bonus (' +
+    fmtMod(own.mod) + '), Str, Dex and Con saves and damage resistances come back when it reverts.</p>' +
+    '<button type="button" class="btn secondary wide gap" id="wsRevert">Revert to normal form</button></div>';
 }
 function dsBoxHTML(c) {
   if (!(c.pc && c.hp !== null && c.hp <= 0)) return '';
@@ -1884,7 +1988,8 @@ function openEdit(id, tab = 'hp') {
       '<p class="form-msg err" id="hpMsg"></p>' +
       '<label class="menu-item"><span>Reaction used</span><input type="checkbox" class="switch" id="eReact"' + (c.react ? ' checked' : '') + '></label>' +
       '<p class="hint">Clears itself at the start of ' + esc(poss(c.name)) + ' turn.</p>' +
-      '<div id="legBox"></div>') +
+      '<div id="legBox"></div>' +
+      '<div id="wsBox"></div>') +
     pane('cond',
       '<div id="condActive"></div>' +
       '<p class="sub" id="condQuickLabel">Tap to add or remove</p>' +
@@ -1896,10 +2001,13 @@ function openEdit(id, tab = 'hp') {
       rulesHTML()) +
     pane('fx', '<div id="fxMine"></div><div id="fxOthers"></div><p class="form-msg" id="fxMsg"></p><h3>Add a reminder</h3>' + reminderFormHTML(c)) +
     pane('det',
+      (c.shape ? '<p class="hint first" style="margin-bottom:12px">Showing the ' + esc(c.shape.name || 'beast') + ' form: its HP, initiative bonus, Str, Dex and Con saves and damage resistances. ' +
+        esc(poss(c.name)) + ' own come back when it reverts (Revert, on the HP tab).</p>' : '') +
       '<label class="field">Name<input id="eName" class="txt" value="' + esc(c.name) + '" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="40"></label>' +
       segHTML('eSide', [['pc', 'PC'], ['npc', 'Monster']], c.pc ? 'pc' : 'npc') +
       '<div class="grid2"><label class="field">Initiative<input id="eInit" ' + numAttrs + ' value="' + (c.init == null ? '' : c.init) + '"></label>' +
       '<div class="field"><span>Init bonus</span>' + stepperHTML('eMod', c.mod) + '</div></div>' +
+      (state.started ? '<p class="hint" style="margin-top:0">A new initiative, bonus or tie order moves ' + esc(c.name) + ' from next round. It keeps its place this round.</p>' : '') +
       '<div class="grid3"><label class="field">Current HP<input id="eHp" ' + numAttrs + ' value="' + (c.hp == null ? '' : c.hp) + '"></label>' +
       '<label class="field">Max HP<input id="eMax" ' + numAttrs + ' value="' + (c.max == null ? '' : c.max) + '"></label>' +
       '<label class="field">Temp HP<input id="eTemp" ' + numAttrs + ' value="' + (c.temp || '') + '"></label></div>' +
@@ -1917,7 +2025,7 @@ function openEdit(id, tab = 'hp') {
 
       /* ----- HP tab ----- */
       const amtEl = el('amt'), hpMsg = el('hpMsg');
-      const paintHp = () => { el('hpNow').innerHTML = hpNowHTML(c); el('dsBox').innerHTML = dsBoxHTML(c); };
+      const paintHp = () => { el('hpNow').innerHTML = hpNowHTML(c); el('dsBox').innerHTML = dsBoxHTML(c); el('wsBox').innerHTML = wsBoxHTML(c); };
       const paintAmt = () => { amtEl.textContent = amount || '0'; amtEl.classList.toggle('empty', !amount); };
       const paintLeg = () => {
         el('legBox').innerHTML = legBoxHTML(c);
@@ -1960,6 +2068,15 @@ function openEdit(id, tab = 'hp') {
         commit(); paintHp();
       });
       el('eReact').addEventListener('change', e => { c.react = e.target.checked; commit(); });
+      el('wsBox').addEventListener('click', e => {
+        if (e.target.closest('#wsOpen')) { openWildShape(c.id); return; }
+        if (!e.target.closest('#wsRevert') || !c.shape) return;
+        const before = snap();
+        revertShape(c);
+        commit();
+        closeSheet();
+        toast(c.name + ' reverts to normal form: HP ' + (c.hp === null ? 'not set' : hpText(c)) + ', initiative bonus ' + fmtMod(c.mod) + '.', { undo: before });
+      });
 
       /* ----- Conditions tab ----- */
       const paintConds = () => {
@@ -2099,7 +2216,7 @@ function openEdit(id, tab = 'hp') {
 }
 function tieNeighbors(c) {
   if (c.init === null) return { up: null, down: null };
-  const order = sorted();
+  const order = byInitiative();  // ties by current initiative; a swap mid-round takes effect next round
   const i = order.findIndex(x => x.id === c.id);
   const same = x => x && x.init === c.init && x.mod === c.mod;
   return { up: same(order[i - 1]) ? order[i - 1] : null, down: same(order[i + 1]) ? order[i + 1] : null };
@@ -2324,6 +2441,69 @@ function openEffect({ targets = [], back = null, preset = null, template = null 
         const leftOut = immune.length ? ' ' + immuneNames + ' immune, so ' + (immune.length > 1 ? 'they were' : 'it was') + ' left out.' : '';
         toast(label + ' added to ' + joinNames(namesOf(ids)) + extra + '.' + leftOut, { undo: before });
         if (back && byId(back)) openEdit(back, 'cond'); else closeSheet();
+      });
+    }
+  });
+}
+
+/* ================= Wild Shape panel ================= */
+/* The beast's name, HP (a number, or dice rolled here), init bonus, Str/Dex/Con saves and damage resistances.
+   Forms used before fill it in one tap. The form is saved for next time when it's used. */
+function openWildShape(id) {
+  const c = byId(id);
+  if (!c) return;
+  const f = { mod: c.mod, saves: { str: 0, dex: 0, con: 0 }, res: [], imm: [], vul: [] };
+  const body =
+    (state.forms.length ? '<p class="sub">Used before</p><div class="chips flow" id="wsSaved">' +
+      state.forms.map((x, i) => '<button type="button" class="chip shape" data-form="' + i + '">' + esc(x.name) + '</button>').join('') + '</div>' : '') +
+    '<label class="field gap">Beast<input id="wsName" class="txt" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="30" placeholder="e.g. Brown Bear"></label>' +
+    '<div class="grid2"><label class="field">Hit points<input id="wsHp" class="txt" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="34 or 5d10+5"></label>' +
+    '<div class="field"><span>Init bonus</span>' + stepperHTML('wsMod', f.mod) + '</div></div>' +
+    '<h3>Str, Dex and Con saves</h3><p class="hint first" style="margin-bottom:10px">The beast’s. ' + esc(poss(c.name)) + ' Int, Wis and Cha saves stay as they are.</p>' +
+    '<div class="grid2">' + PHYS.map(a => '<div class="field"><span>' + AB[a] + '</span>' + stepperHTML('ws-' + a, 0) + '</div>').join('') + '</div>' +
+    '<h3>Damage resistances</h3><p class="hint first" style="margin-bottom:10px">The beast’s, in place of ' + esc(poss(c.name)) + ' own. Tap a type to cycle through resistant (½), immune, vulnerable (×2) and normal.</p>' +
+    '<div class="chips two" id="wsDmgChips"></div>' +
+    '<p class="form-msg err" id="wsMsg"></p>' +
+    '<button type="button" class="btn primary wide" id="wsGo">Wild Shape</button>' +
+    '<p class="hint">' + esc(c.name) + ' takes the beast’s hit points, initiative bonus, Str, Dex and Con saves and damage resistances, and keeps any temporary HP. ' +
+      'Its own come back when it reverts, with its HP as they are now. Initiative keeps its roll and takes the beast’s bonus' +
+      (state.started ? ', and a new place in the order takes effect next round' : '') + '. Reaching 0 HP in beast form reverts it, and the damage left over carries over. ' +
+      'The beast is saved for next time.</p>';
+  openSheet({
+    title: 'Wild Shape: ' + c.name, body,
+    mount(b) {
+      const el = idd => $('#' + idd, b);
+      const setOut = (idd, v) => { el(idd).querySelector('output').textContent = fmtMod(v); };
+      wireStepper(el('wsMod'), () => f.mod, v => { f.mod = v; }, -10, 20);
+      PHYS.forEach(a => wireStepper(el('ws-' + a), () => f.saves[a], v => { f.saves[a] = v; }, -5, 20));
+      const paintDmg = wireDmgChips(el('wsDmgChips'), f, () => {});
+      const saved = el('wsSaved');
+      if (saved) saved.addEventListener('click', e => {
+        const chip = e.target.closest('[data-form]');
+        const x = chip && state.forms[Number(chip.dataset.form)];
+        if (!x) return;
+        el('wsName').value = x.name; el('wsHp').value = x.hp;
+        f.mod = x.mod; setOut('wsMod', f.mod);
+        PHYS.forEach(a => { f.saves[a] = x.saves[a] || 0; setOut('ws-' + a, f.saves[a]); });
+        f.res = [...x.res]; f.imm = [...x.imm]; f.vul = [...x.vul]; paintDmg();
+        $$('.chip', saved).forEach(y => y.classList.toggle('on', y === chip));
+      });
+      el('wsGo').addEventListener('click', () => {
+        const say = t => { el('wsMsg').textContent = t; };
+        const name = el('wsName').value.trim(), hpRaw = el('wsHp').value.trim();
+        if (!name) return say('Name the beast, for example Brown Bear.');
+        if (!validExpr(hpRaw)) return say('Hit points should be a number or dice, like 34 or 5d10+5.');
+        if (c.shape) return say(c.name + ' is already in beast form. Revert first.');
+        if (c.hp === null) return say('Set ' + poss(c.name) + ' own HP under Details first, so it can come back to them.');
+        if (c.hp <= 0) return say(c.name + ' is at 0 HP.');
+        const before = snap();
+        const roll = rollExpr(hpRaw), hp = Math.max(1, roll.total);
+        const form = { name, hp: normExpr(hpRaw), mod: f.mod, saves: Object.assign({}, f.saves), res: [...f.res], imm: [...f.imm], vul: [...f.vul] };
+        wildShape(c, form, hp);
+        rememberForm(form);
+        commit();
+        closeSheet();
+        toast(c.name + ' takes ' + name + ' form: ' + (isDiceExpr(hpRaw) ? roll.text : hp) + ' HP, initiative bonus ' + fmtMod(f.mod) + '.', { undo: before });
       });
     }
   });
@@ -2694,7 +2874,7 @@ function packMonsters(list) {
   list.forEach(c => c.conds.forEach(cd => condIds.add(cd.id)));
   return list.map(c => {
     const m = clone(c);
-    m.init = null; m.react = false; m.ds = { s: 0, f: 0, stable: false, dead: false };
+    m.init = null; m.react = false; m.ds = { s: 0, f: 0, stable: false, dead: false }; delete m.place;
     m.la.left = m.la.max; m.lr.left = m.lr.max;
     m.conds.forEach(cd => { if (!ids.has(cd.concBy)) cd.concBy = null; });
     m.fx = m.fx.filter(f => {
@@ -2715,7 +2895,7 @@ function unpackMonsters(monsters) {
   list.forEach(m => { idMap[m.id] = uid(); m.conds.forEach(cd => { condMap[cd.id] = uid(); }); });
   const mapId = id => idMap[id] || null;
   return list.map(m => {
-    m.id = idMap[m.id]; m.seq = state.nextSeq++; m.init = null; m.pc = false;
+    m.id = idMap[m.id]; m.seq = state.nextSeq++; m.init = null; m.pc = false; delete m.place;
     m.conds.forEach(cd => { cd.id = condMap[cd.id]; cd.concBy = mapId(cd.concBy); });
     m.fx.forEach(f => {
       f.id = uid();
@@ -2782,7 +2962,8 @@ function openEncounters() {
           const before = snap();
           clearForNewEncounter();
           const added = placeMonsters(enc);
-          added.forEach(m => { if (m.hpDice) { const r = rollExpr(m.hpDice).total || 1; m.max = r; m.hp = r; } });
+          // HP dice are for a monster's own form; one saved in Wild Shape keeps its beast HP and gets fresh own HP
+          added.forEach(m => { if (m.hpDice) { const r = rollExpr(m.hpDice).total || 1, own = m.shape ? m.shape.self : m; own.max = r; own.hp = r; } });
           rollMonsterInits(added);
           commit();
           openInit({ name: enc.name, count: added.length, undo: before });
@@ -2837,6 +3018,7 @@ function openMenu() {
     '<p class="hint">Removes the monsters and resets the round. PCs keep their HP, notes and exhaustion, and stay unconscious if they’re at 0 HP. Their initiative, reminders, and other conditions and statuses are cleared.</p>' +
     (canWake ? '<label class="menu-item"><span>Keep screen awake</span><input type="checkbox" class="switch" id="mWake"' + (state.wake ? ' checked' : '') + '></label>' : '') +
     (state.customs.length ? '<button type="button" class="menu-item" id="mForget">Forget saved custom statuses</button>' : '') +
+    (state.forms.length ? '<button type="button" class="menu-item" id="mForgetForms">Forget saved beast forms</button>' : '') +
     '<button type="button" class="menu-item danger" id="mClear">Clear everything</button>' +
     '<h3>Tips</h3>' +
     '<p class="hint first">Tap any row to deal damage, heal, add conditions, or set up turn reminders.</p>' +
@@ -2846,6 +3028,8 @@ function openMenu() {
     '<p class="hint">A condition or status can end in more than one way at once. Hold Person, for example, has a Wis save at the end of each turn, a 10-round limit, and the caster’s concentration: set all three under How it ends, and whichever comes first ends it. When everything tied to a caster’s concentration has ended (by a time limit, saves, or removing it by hand), the caster stops concentrating too.</p>' +
     '<p class="hint">Concentrating creatures have a violet ring. Damage to them brings up a concentration check, and effects tied to their concentration can be removed in one tap when it ends.</p>' +
     '<p class="hint">Saved encounters let you set up fights ahead of time: add the monsters as usual, save them under Saved encounters, then Start one during the session.</p>' +
+    '<p class="hint">Wild Shape (on a combatant’s HP tab) swaps in a beast’s HP, initiative bonus, Str, Dex and Con saves and damage resistances, and remembers the combatant’s own. Revert brings its own back; dropping to 0 HP in beast form reverts it, and the damage left over carries over.</p>' +
+    '<p class="hint">When initiative changes mid-round (typed, rolled, a new bonus or Wild Shape), the combatant keeps its place for the rest of the round and moves at the start of the next.</p>' +
     '<p class="hint">Monsters at 0 HP are skipped. PCs at 0 HP still get a turn for death saves.</p>' +
     '<p class="hint">Back undoes the last Next turn, including reminder countdowns and conditions that ended. HP changes stay as they are.</p>' +
     '<p class="hint">Everything saves on this device as you go.</p>';
@@ -2864,9 +3048,9 @@ function openMenu() {
       });
       armConfirm($('#mClear', b), 'Tap again to clear everything', () => {
         const before = snap();
-        state = Object.assign(fresh(), { wake: state.wake, customs: state.customs, encounters: state.encounters, initEach: state.initEach });
+        state = Object.assign(fresh(), { wake: state.wake, customs: state.customs, encounters: state.encounters, forms: state.forms, initEach: state.initEach });
         commit(); closeSheet();
-        toast('Cleared everything. Saved encounters and custom statuses are kept.', { undo: before });
+        toast('Cleared everything. Saved encounters, custom statuses and beast forms are kept.', { undo: before });
       });
       const forget = $('#mForget', b);
       if (forget) armConfirm(forget, 'Tap again to forget them', () => {
@@ -2874,6 +3058,13 @@ function openMenu() {
         state.customs = [];
         commit(); closeSheet();
         toast('Saved custom statuses forgotten. Statuses already on combatants stay.', { undo: before });
+      });
+      const forgetForms = $('#mForgetForms', b);
+      if (forgetForms) armConfirm(forgetForms, 'Tap again to forget them', () => {
+        const before = snap();
+        state.forms = [];
+        commit(); closeSheet();
+        toast('Saved beast forms forgotten. Anyone in beast form stays that way.', { undo: before });
       });
       const wake = $('#mWake', b);
       if (wake) wake.addEventListener('change', async () => {
